@@ -19,6 +19,10 @@ hduser@PC25:~$ jps
 ```
 
 Student:
+
+hduser@PC25:~$ hdfs dfs -mkdir /user/student 
+hduser@PC25:~$ hdfs dfs -chown student:hduser /user/student
+
 nano ~./profile
 export JAVA_HOME=/usr/lib/jvm/java-8-openjdk-amd64
 export HADOOP_HOME=/home/hduser/hadoop3
@@ -36,7 +40,7 @@ mkdir assignment-venv
 python3 -m venv assignment-venv
 assignment-venv/bin/python -m pip install -U --quiet pip wheel setuptools ipykernel
 assignment-venv/bin/python -m ipykernel install --user --name "assignment-venv" --display-name "assignment-venv"
-source alpha-venv/bin/activate
+source assignment-venv/bin/activate
 pip install pandas kafka-python pyspark kagglehub hdfs
 
 Create folder in student ~:
