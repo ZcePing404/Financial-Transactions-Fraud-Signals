@@ -1,51 +1,38 @@
-import kagglehub
-import pandas as pd
 import os
-import json
-from tqdm import tqdm
 
-# -----------------------------
-# CONFIG
-# -----------------------------
-dataset_handle = "ismetsemedov/transactions"
-filename = "synthetic_fraud_data.csv"
-chunk_size = 100000  # Adjust if needed (50k if RAM is low)
+from ingestion.transaction_producer import TransactionProducer
+from ingestion.transaction_consumer import TransactionConsumer
+from tests.ingestion_test import IngestionTest
 
-# -----------------------------
-# DOWNLOAD DATASET
-# -----------------------------
-print("Downloading dataset...")
-path = kagglehub.dataset_download(dataset_handle)
-csv_path = os.path.join(path, filename)
 
-if not os.path.exists(csv_path):
-    raise FileNotFoundError("Dataset downloaded but file not found.")
+def producer():
+    TransactionProducer(
+        bootstrap_servers="localhost:9092",
+        topic_name="transactions_topic",
+        delay_seconds=0.2,
+        file_path=os.path.join(os.path.dirname(__file__), "transactions.json")
+    ).start_streaming()
 
-print(f"File found at: {csv_path}")
+def consumer():
+    TransactionConsumer(
+        bootstrap_servers="localhost:9092",
+        topic_name="transactions_topic",
+        hdfs_url='http://localhost:9870',
+        hdfs_user="student",
+        hdfs_directory="raw/transactions",
+        hdfs_filename="transactions.json"
+    ).start_streaming()
 
-project_root = os.path.dirname(os.path.abspath(__file__))
-output_dir = os.path.join(project_root, "ingestion")
-os.makedirs(output_dir, exist_ok=True)
+def stream():
+    # any code
+    return 0
 
-output_file = os.path.join(output_dir, "transactions.json")
+def batch():
+    # any code
+    return 0
 
-print(f"Output will be saved to: {output_file}")
+def setup():
+    IngestionTest.setup()
 
-print("Converting CSV to JSON in chunks...")
-
-total_rows = 0
-
-with open(output_file, "w") as f:
-    for chunk in pd.read_csv(csv_path, chunksize=chunk_size):
-        chunk = chunk.dropna()
-
-        records = chunk.to_dict(orient="records")
-
-        for record in tqdm(records, desc="Processing chunk"):
-            f.write(json.dumps(record) + "\n")
-
-        total_rows += len(records)
-        print(f"Processed so far: {total_rows} rows")
-
-print(f"\nFinished. Total processed rows: {total_rows}")
-print("JSON file successfully created.")
+if __name__ == "__main__":
+    stream()
