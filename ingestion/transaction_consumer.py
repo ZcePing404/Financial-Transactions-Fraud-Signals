@@ -56,4 +56,4 @@ class TransactionConsumer:
             print(f"Buffered: {buffer}")
 
             if len(buffer) >= self.batch_size:
-                self._store_to_hdfs()
+                self._store_to_hdfs(buffer)

@@ -18,15 +18,11 @@ class TransactionDatasetLoader:
         
         if not os.path.exists(csv_path):
             raise FileNotFoundError("Dataset downloaded but file not found.")
-            
+        
         return csv_path
 
     def get_destination_filepath(self):
-        project_root = os.path.dirname(os.path.abspath(__file__))
-        output_dir = os.path.join(project_root, self.output_directory)
-        os.makedirs(output_dir, exist_ok=True)
-        
-        return os.path.join(output_dir, self.output_filename)
+        return os.path.join(os.path.dirname(os.path.abspath(__file__)), self.output_filename)
 
     def save_file(self, csv_path, output_file):
         total_rows = 0
