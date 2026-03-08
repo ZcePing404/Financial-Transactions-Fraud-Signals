@@ -5,11 +5,10 @@ import pandas as pd
 from tqdm import tqdm
 
 class TransactionDatasetLoader:
-    def __init__(self, dataset_handle, input_filename, output_directory, output_filename, chunk_size):
+    def __init__(self, dataset_handle, input_filename, output_filepath, chunk_size):
         self.dataset_handle = dataset_handle
         self.input_filename = input_filename
-        self.output_directory = output_directory
-        self.output_filename = output_filename
+        self.output_filepath = output_filepath
         self.chunk_size = chunk_size
 
     def load_dataset(self):
@@ -22,7 +21,7 @@ class TransactionDatasetLoader:
         return csv_path
 
     def get_destination_filepath(self):
-        return os.path.join(os.path.dirname(os.path.abspath(__file__)), self.output_filename)
+        return os.path.join(os.path.dirname(os.path.abspath(__file__)), self.output_filepath)
 
     def save_file(self, csv_path, output_file):
         total_rows = 0

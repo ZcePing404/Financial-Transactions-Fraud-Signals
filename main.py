@@ -20,7 +20,7 @@ def consumer():
         topic_name="transactions_topic",
         hdfs_url='http://localhost:9870',
         hdfs_user="student",
-        hdfs_directory="ingestion",
+        hdfs_directory="raw",
         hdfs_filename="transactions.json"
     ).start_streaming()
 

@@ -3,8 +3,7 @@ from ingestion.transaction_dataset_loader import TransactionDatasetLoader
 
 dataset_handle = "ismetsemedov/transactions"
 input_filename = "synthetic_fraud_data.csv"
-output_directory = "raw"
-output_filename = "transactions.json"
+output_filepath = "transactions.json"
 chunk_size = 100000
 
 class IngestionTest:
@@ -12,8 +11,7 @@ class IngestionTest:
         self.dataset_loader = TransactionDatasetLoader(
             dataset_handle, 
             input_filename, 
-            output_directory, 
-            output_filename, 
+            output_filepath, 
             chunk_size
         )
     
