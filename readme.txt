@@ -77,7 +77,7 @@ Financial Transactions Fraud Signals
 
     4. Setup env:
         In student@PC25:~$:
-            nano ~./profile
+            nano ~/.profile
             Add Contents:
                 export JAVA_HOME=/usr/lib/jvm/java-8-openjdk-amd64
                 export HADOOP_HOME=/home/hduser/hadoop3
@@ -89,7 +89,7 @@ Financial Transactions Fraud Signals
                 export PATH=$PATH:$SPARK_HOME/bin
                 export KAFKA_HOME=/home/hduser/kafka
                 export PATH=$PATH:$KAFKA_HOME/bin
-            source ~./profile
+            source ~/.profile
 
     5. Config new venv (If already have this venv, skip this step):
         In student@PC25:~$:

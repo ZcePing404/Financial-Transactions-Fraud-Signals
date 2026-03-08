@@ -3,7 +3,7 @@ from ingestion.transaction_dataset_loader import TransactionDatasetLoader
 
 dataset_handle = "ismetsemedov/transactions"
 input_filename = "synthetic_fraud_data.csv"
-output_directory = "ingestion"
+output_directory = "raw"
 output_filename = "transactions.json"
 chunk_size = 100000
 
