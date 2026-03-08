@@ -132,10 +132,18 @@ Financial Transactions Fraud Signals
     1. Start Consumer Service:
         (assignment-venv) student@PC25:~/Financial-Transactions-Fraud-Signals $ python main.py consumer
 
-    1. Open another Powershell and login to student account.
+    2. Open another Powershell and login to student account.
 
-    2. Start Producer Service:
+    3. Start Producer Service:
         (assignment-venv) student@PC25:~/Financial-Transactions-Fraud-Signals $ python main.py producer
 
 3.4 Run the demo:
     // Provide instructions here
+
+3.5 Stop Service
+    In hduser@PC25:~$
+        1. kafka-server-stop.sh
+        2. zookeeper-server-stop.sh
+        3. stop-yarn.sh
+        4. stop-dfs.sh
+

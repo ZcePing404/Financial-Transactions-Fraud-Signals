@@ -30,7 +30,13 @@ class TransactionDatasetLoader:
         with open(output_file, "w") as file_handler:
             for chunk in pd.read_csv(csv_path, chunksize=self.chunk_size):
                 clean_chunk = chunk.dropna()
-                records = clean_chunk.to_dict(orient="records")
+
+                filtered_chunk = clean_chunk[
+                    (clean_chunk["country"] == "USA") &
+                    (clean_chunk["currency"] == "USD")
+                ]
+
+                records = filtered_chunk.to_dict(orient="records")
                 
                 for record in tqdm(records, desc="Processing chunk"):
                     file_handler.write(json.dumps(record) + "\n")
