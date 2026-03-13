@@ -3,13 +3,18 @@ import time
 from kafka import KafkaProducer
 
 class TransactionProducer:
-    def __init__(self, bootstrap_servers, topic_name, file_path, delay_seconds):
+    def __init__(self, bootstrap_servers, file_path, delay_seconds):
         self.bootstrap_servers = bootstrap_servers
-        self.topic_name = topic_name
         self.file_path = file_path
         self.delay_seconds = delay_seconds
         self.producer = self._create_producer()
         self.sent_count = 0
+        self.topics = {
+                "usa": "usa_transactions",
+                "singapore": "singapore_transactions",
+                "legit": "legit_transactions",
+                "fraud": "fraud_transactions"
+        }
 
     def _create_producer(self):
         return KafkaProducer(
@@ -20,9 +25,22 @@ class TransactionProducer:
         )
 
     def start_streaming(self):
+        print("Starting routed streaming...")
         with open(self.file_path) as f:
             for line in f:
-                self.producer.send(self.topic_name, json.loads(line))
+                transaction = json.loads(line)
+                
+                country = transaction.get("country", "").upper()
+                if country == "USA":
+                    self.producer.send(self.topics["usa"], transaction)
+                elif country in ["SINGAPORE"]:
+                    self.producer.send(self.topics["singapore"], transaction)
+
+                is_fraud = transaction.get("is_fraud")
+                if is_fraud == 1 or is_fraud is True:
+                    self.producer.send(self.topics["fraud"], transaction)
+                else:
+                    self.producer.send(self.topics["legit"], transaction)
                 self.sent_count += 1
                 
                 if self.sent_count % 100 == 0:
@@ -30,4 +48,4 @@ class TransactionProducer:
                 time.sleep(self.delay_seconds)
 
         self.producer.flush()
-        print("Finished simulation stramining data.")
+        print("Finished streaming all routed data.s")

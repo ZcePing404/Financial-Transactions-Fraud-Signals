@@ -9,19 +9,30 @@ from tests.ingestion import IngestionTest
 def producer():
     TransactionProducer(
         bootstrap_servers="localhost:9092",
-        topic_name="transactions_topic",
         file_path=os.path.join(os.path.dirname(__file__), "ingestion/transactions.json"),
         delay_seconds=0.001
     ).start_streaming()
 
-def consumer():
+def consumer(topic_name):
+    topic_mapping = {
+        "usa": "usa_transactions",
+        "sg": "singapore_transactions",
+        "legit": "legit_transactions",
+        "fraud": "fraud_transactions"
+    }
+    
+    selected_topic = topic_mapping.get(topic_name)
+    if not selected_topic:
+        print(f"Invalid topic choice. Choose from: {list(topic_mapping.keys())}")
+        return
+        
     TransactionConsumer(
         bootstrap_servers="localhost:9092",
-        topic_name="transactions_topic",
+        topic_name=selected_topic,
         hdfs_url='http://localhost:9870',
         hdfs_user="student",
-        hdfs_directory="raw",
-        hdfs_filename="transactions.json"
+        hdfs_directory="ingestion",
+        hdfs_filename=f"{topic_name}_data.json"
     ).start_streaming()
 
 def stream():
@@ -47,7 +58,10 @@ if __name__ == "__main__":
     elif command == "producer":
         producer()
     elif command == "consumer":
-        consumer()
+        if len(sys.argv) < 3:
+            print("Please specify a topic for the consumer: usa, sg, legit, or fraud")
+        else:
+            consumer(sys.argv[2])
     elif command == "stream":
         stream()
     elif command == "batch":

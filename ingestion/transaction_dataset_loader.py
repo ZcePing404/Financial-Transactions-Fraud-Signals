@@ -5,10 +5,11 @@ import pandas as pd
 from tqdm import tqdm
 
 class TransactionDatasetLoader:
-    def __init__(self, dataset_handle, input_filename, output_filepath, chunk_size):
+    def __init__(self, dataset_handle, input_filename, output_directory, output_filename, chunk_size):
         self.dataset_handle = dataset_handle
         self.input_filename = input_filename
-        self.output_filepath = output_filepath
+        self.output_directory = output_directory
+        self.output_filename = output_filename
         self.chunk_size = chunk_size
 
     def load_dataset(self):
@@ -21,26 +22,30 @@ class TransactionDatasetLoader:
         return csv_path
 
     def get_destination_filepath(self):
-        return os.path.join(os.path.dirname(os.path.abspath(__file__)), self.output_filepath)
+        return os.path.join(os.getcwd(), self.output_directory, self.output_filename)
 
-    def save_file(self, csv_path, output_file):
-        total_rows = 0
+    def save_file(self, csv_path, output_file, demo_file, records_to_extract=10000):
+        total_processed = 0
+        demo_count = 0
         
-        with open(output_file, "w") as file_handler:
-            for chunk in pd.read_csv(csv_path, chunksize=self.chunk_size):
+        # Read the file in chunks
+        chunks = pd.read_csv(csv_path, chunksize=self.chunk_size)
+        
+        # Wrap the chunk iterator with tqdm to create the progress bar
+        with open(output_file, "w") as full_file, open(demo_file, "w") as demo_file_handler:
+            for chunk in tqdm(chunks, desc="Processing CSV chunks", unit="chunk"):
                 clean_chunk = chunk.dropna()
-
-                filtered_chunk = clean_chunk[
-                    (clean_chunk["country"] == "USA") &
-                    (clean_chunk["currency"] == "USD")
-                ]
-
-                records = filtered_chunk.to_dict(orient="records")
+                records = clean_chunk.to_dict(orient="records")
                 
-                for record in tqdm(records, desc="Processing chunk"):
-                    file_handler.write(json.dumps(record) + "\n")
+                for record in records:
+                    json_record = json.dumps(record) + "\n"
                     
-                total_rows += len(records)
-                print(f"Processed so far: {total_rows} rows")
+                    if demo_count < records_to_extract:
+                        demo_file_handler.write(json_record)
+                        demo_count += 1
+                    else:
+                        full_file.write(json_record)
+                    
+                    total_processed += 1
                 
-        return total_rows
+        return total_processed

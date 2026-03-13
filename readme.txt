@@ -107,13 +107,15 @@ Financial Transactions Fraud Signals
             mkdir Financial-Transactions-Fraud-Signals
             cp -r /mnt/{your window drive}/{your path}/Financial-Transactions-Fraud-Signals/* ~/Financial-Transactions-Fraud-Signals
 
-            kafka-topics.sh --create \
-            --topic transactions_topic \
-            --bootstrap-server localhost:9092 \
-            --partitions 1 \
-            --replication-factor 1
+    8. Kafka topic manipulation
+        a. Create topics
+        ./manage_topics.sh create
 
-            kafka-topics.sh --list --bootstrap-server localhost:9092 // use to check whether the kafka topic exist or not
+        b. List out all topics
+        ./manage_topics.sh list
+
+        c. Delete all topics
+        ./manage_topics.sh delete
 
 3.2 Prepare the data
     1. Ensure under the student account.
@@ -129,13 +131,13 @@ Financial Transactions Fraud Signals
             (assignment-venv) student@PC25:~/Financial-Transactions-Fraud-Signals $ python main.py setup
 
 3.3 Start Kafka Consumer and Producer
-    1. Start Consumer Service:
-        (assignment-venv) student@PC25:~/Financial-Transactions-Fraud-Signals $ python main.py consumer
+    1. Start Producer Service:
+        (assignment-venv) student@PC25:~/Financial-Transactions-Fraud-Signals $ python main.py producer
 
     2. Open another Powershell and login to student account.
 
-    3. Start Producer Service:
-        (assignment-venv) student@PC25:~/Financial-Transactions-Fraud-Signals $ python main.py producer
+    3. Start Consumer Service:
+        (assignment-venv) student@PC25:~/Financial-Transactions-Fraud-Signals $ python main.py consumer {subsribe topic}
 
 3.4 Run the demo:
     // Provide instructions here

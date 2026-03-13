@@ -4,7 +4,7 @@ from kafka import KafkaConsumer
 from hdfs import InsecureClient
 
 class TransactionConsumer:
-    def __init__(self, bootstrap_servers, topic_name, hdfs_url, hdfs_user, hdfs_directory, hdfs_filename, batch_size=50000):
+    def __init__(self, bootstrap_servers, topic_name, hdfs_url, hdfs_user, hdfs_directory, hdfs_filename, batch_size=100):
         self.hdfs_file_path = f"{hdfs_directory}/{hdfs_filename}"
         self.batch_size = batch_size
         self.hdfs_client = self._init_hdfs_client(hdfs_url, hdfs_user, hdfs_directory)
