@@ -1,5 +1,4 @@
 #!/bin/bash
-
 BOOTSTRAP_SERVER="localhost:9092"
 
 TOPICS=(
