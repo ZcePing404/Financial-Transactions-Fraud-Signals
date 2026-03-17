@@ -1,10 +1,12 @@
-from pyspark.sql.functions import from_json, col, expr, when, broadcast, coalesce, lit
+from pyspark.sql.functions import from_json, current_timestamp, col, expr, when, broadcast, coalesce, lit
+from TransactionSchema import TransactionSchema
 
 class TransactionStreamProcessor:
     def __init__(self, exchange_rates_df, spark_session, kafka_bootstrap_servers):
         self.spark = spark_session
         self.kafka_servers = kafka_bootstrap_servers
-        self.full_schema, self.velocity_schema = TransactionSchema.get_schema()
+        self.full_schema = TransactionSchema.get_full_schema()
+        self.velocity_schema = TransactionSchema.get_vel_schema()
         self.exchange_rates = broadcast(exchange_rates_df)
 
     def read_from_kafka(self, topics):
@@ -19,7 +21,7 @@ class TransactionStreamProcessor:
         
         parsed_json_df = kafka_df.withColumn("value", expr("cast(value as string)"))
         parsed_json_df = parsed_json_df.withColumn("values_json", from_json(col("value"), self.full_schema)).selectExpr("values_json.*")
-        parsed_json_df = withColumn("velocity_struct", from_json(col("velocity_last_hour"), self.velocity_schema))
+        parsed_json_df = parsed_json_df.withColumn("velocity_struct", from_json(col("velocity_last_hour"), self.velocity_schema))
         
         flattened_df = (
             parsed_json_df.drop("velocity_last_hour")
@@ -54,10 +56,10 @@ class TransactionStreamProcessor:
         invalid_df = flattened_df.filter(~is_valid_rule)
 
         invalid_with_reason = invalid_df.withColumn("failure_reason", \
-                             when(col("transaction_id").isNull(),"Missing Transaction ID") \
+                            when(col("transaction_id").isNull(),"Missing Transaction ID") \
                             .when(col("customer_id").isNull(), "Missing Customer ID") \
                             .when(col("timestamp").isNull(), "Missing timestamp") \
-                            .when(col("amount").isNull() | col("amount") <= 0, "Invalid Amount") \
+                            .when((col("amount").isNull()) | (col("amount") <= 0), "Invalid Amount") \
                             .when(col("currency").isNull(), "Missing currency") \
                             .when(col("high_risk_merchant").isNull(), "MissingMerchant Risk Flag") \
                             .when(col("device_fingerprint").isNull(), "Missing device fingerprint") \
@@ -71,8 +73,10 @@ class TransactionStreamProcessor:
 
     
     def transform_dataframe(self, valid_df):
-        removed_duplicates_df = valid_df \
-                                .withWaterMark("ingestion_time", "30 seconds") \
+        valid_df_with_time = valid_df.withColumn("ingestion_time", current_timestamp())
+
+        removed_duplicates_df = valid_df_with_time \
+                                .withWatermark("ingestion_time", "30 seconds") \
                                 .dropDuplicates(["transaction_id"])
 
         filled_missing_values_df = removed_duplicates_df.fillna({
@@ -96,7 +100,7 @@ class TransactionStreamProcessor:
         
         enriched_df = convert_integer_to_boolean_df.join(
             self.exchange_rates,
-            convert_integer_to_boolean_df.currency == self.exchnage_rates.currency_code, "left")
+            convert_integer_to_boolean_df.currency == self.exchange_rates.currency_code, "left")
 
         final_df = enriched_df.withColumn("amount_usd", col("amount") * coalesce(col("exchange_rate"), lit(1.0)))
 

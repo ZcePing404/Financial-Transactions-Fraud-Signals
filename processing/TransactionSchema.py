@@ -1,8 +1,8 @@
-from pyspark.sql.types import StructType, StructField, StringType, DoubleType, TimestampType
+from pyspark.sql.types import StructType, StructField, StringType, DoubleType, IntegerType, BooleanType, TimestampType
 
 class TransactionSchema:
     @staticmethod
-    def get_schema():
+    def get_full_schema():
         return StructType([
             StructField("transaction_id", StringType(), False),
             StructField("customer_id", StringType(), False),
@@ -28,11 +28,14 @@ class TransactionSchema:
             StructField("weekend_transaction", BooleanType(), True),
             StructField("velocity_last_hour", StringType(), True),
             StructField("is_fraud", BooleanType(), False)
-        ]),
-        StructType([
+        ])
+        
+    @staticmethod
+    def get_vel_schema():
+        return StructType([
             StructField("num_transactions", IntegerType(), False),
             StructField("total_amount", DoubleType(), False),
             StructField("unique_merchants", IntegerType(), False),
             StructField("unique_countries", IntegerType(), False),
-            StructField("max_single_amount", DoubleType(), False),
+            StructField("max_single_amount", DoubleType(), False)
         ])
