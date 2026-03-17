@@ -9,7 +9,7 @@ from tests.ingestion import IngestionTest
 def producer():
     TransactionProducer(
         bootstrap_servers="localhost:9092",
-        file_path=os.path.join(os.path.dirname(__file__), "ingestion/transactions.json"),
+        file_path=os.path.join(os.path.dirname(__file__), "ingestion/dataset/transactions.json"),
         delay_seconds=0.001
     ).start_streaming()
 
