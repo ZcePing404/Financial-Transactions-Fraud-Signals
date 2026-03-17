@@ -93,26 +93,3 @@ class TransactionDatasetLoader:
             
         except Exception as e:
             print(f"Error writing to HDFS: {e}")
-
-    # def save_file(self, csv_path, output_file, demo_file, records_to_extract=10000):
-    #     total_processed = 0
-    #     demo_count = 0
-        
-    #     chunks = pd.read_csv(csv_path, chunksize=self.chunk_size)
-        
-    #     with open(output_file, "w") as full_file, open(demo_file, "w") as demo_file_handler:
-    #         for chunk in tqdm(chunks, desc="Processing CSV chunks", unit="chunk"):
-    #             records = chunk.to_dict(orient="records")
-                
-    #             for record in records:
-    #                 json_record = json.dumps(record) + "\n"
-                    
-    #                 if demo_count < records_to_extract:
-    #                     demo_file_handler.write(json_record)
-    #                     demo_count += 1
-    #                 else:
-    #                     full_file.write(json_record)
-                    
-    #                 total_processed += 1
-                
-    #     return total_processed

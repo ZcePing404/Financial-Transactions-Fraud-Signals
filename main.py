@@ -3,8 +3,9 @@ import sys
 
 from ingestion.transaction_producer import TransactionProducer
 from ingestion.transaction_consumer import TransactionConsumer
-from utils.hdfs_utils import HDFSClientManager
+
 from tests.ingestion import IngestionTest
+from tests.stream import StreamTest
 
 
 def producer():
@@ -35,8 +36,7 @@ def consumer(topic_name):
     ).start_streaming()
 
 def stream():
-    # any code
-    return 0
+    StreamTest().start_streaming_process()
 
 def batch():
     # any code
@@ -44,6 +44,7 @@ def batch():
 
 def setup():
     IngestionTest().setup()
+    StreamTest().preprocess_historical_data()
 
 
 if __name__ == "__main__":

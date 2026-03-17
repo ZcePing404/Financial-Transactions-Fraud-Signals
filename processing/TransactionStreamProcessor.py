@@ -1,5 +1,5 @@
 from pyspark.sql.functions import from_json, current_timestamp, col, expr, when, broadcast, coalesce, lit
-from TransactionSchema import TransactionSchema
+from processing.TransactionSchema import TransactionSchema
 
 class TransactionStreamProcessor:
     def __init__(self, exchange_rates_df, spark_session, kafka_bootstrap_servers):
@@ -25,6 +25,26 @@ class TransactionStreamProcessor:
         
         flattened_df = (
             parsed_json_df.drop("velocity_last_hour")
+            .withColumn("num_transactions", col("velocity_struct.num_transactions"))
+            .withColumn("total_amount", col("velocity_struct.total_amount"))
+            .withColumn("unique_merchants", col("velocity_struct.unique_merchants"))
+            .withColumn("unique_countries", col("velocity_struct.unique_countries"))
+            .withColumn("max_single_amount", col("velocity_struct.max_single_amount"))
+            .drop("velocity_struct")
+        )
+
+        return flattened_df
+    
+    def parse_and_flatten_batch_dataframe(self, json_file_path):
+        
+        raw_df = self.spark.read.json(json_file_path)
+        parsed_df = raw_df.withColumn(
+                    "velocity_struct", 
+                    from_json(col("velocity_last_hour"), self.velocity_schema)
+                )
+        
+        flattened_df = (
+            parsed_df.drop("velocity_last_hour")
             .withColumn("num_transactions", col("velocity_struct.num_transactions"))
             .withColumn("total_amount", col("velocity_struct.total_amount"))
             .withColumn("unique_merchants", col("velocity_struct.unique_merchants"))
