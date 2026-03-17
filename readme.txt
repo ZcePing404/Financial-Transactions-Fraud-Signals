@@ -153,4 +153,3 @@ Financial Transactions Fraud Signals
         2. zookeeper-server-stop.sh
         3. stop-yarn.sh
         4. stop-dfs.sh
-

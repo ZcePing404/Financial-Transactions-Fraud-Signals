@@ -71,10 +71,10 @@ class TransactionDatasetLoader:
         legit_df = df[df['is_fraud'].isin([False, 0, "0", "false", "False"])]
         fraud_df = df[df['is_fraud'].isin([True, 1, "1", "true", "True"])]
         
-        if not usd_df.empty: usd_df.to_json(f"{output_dir}/usd_data.json", orient="records", lines=True, mode='a')
-        if not sg_df.empty: sg_df.to_json(f"{output_dir}/sg_data.json", orient="records", lines=True, mode='a')
-        if not legit_df.empty: legit_df.to_json(f"{output_dir}/legit_data.json", orient="records", lines=True, mode='a')
-        if not fraud_df.empty: fraud_df.to_json(f"{output_dir}/fraud_data.json", orient="records", lines=True, mode='a')
+        if not usd_df.empty: usd_df.to_json(f"{output_dir}/{files_to_upload[1]}", orient="records", lines=True, mode='a')
+        if not sg_df.empty: sg_df.to_json(f"{output_dir}/{files_to_upload[2]}", orient="records", lines=True, mode='a')
+        if not legit_df.empty: legit_df.to_json(f"{output_dir}/{files_to_upload[3]}", orient="records", lines=True, mode='a')
+        if not fraud_df.empty: fraud_df.to_json(f"{output_dir}/{files_to_upload[4]}", orient="records", lines=True, mode='a')
 
 
     def save_to_hdfs(self, output_dir):                
