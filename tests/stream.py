@@ -1,8 +1,8 @@
 from tqdm import tqdm
 
-from processing.SparkManager import SparkManager
-from processing.TransactionStreamProcessor import TransactionStreamProcessor
-from processing.CurrencyRepository import CurrencyRepository
+from utils.spark_utils import SparkManager
+from processing.transaction_stream_processor import TransactionStreamProcessor
+from processing.currency_repository import CurrencyRepository
 
 from utils.hdfs_utils import hdfs_manager
 

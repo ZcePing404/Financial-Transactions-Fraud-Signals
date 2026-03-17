@@ -1,5 +1,5 @@
 from pyspark.sql.functions import from_json, current_timestamp, col, expr, when, broadcast, coalesce, lit
-from processing.TransactionSchema import TransactionSchema
+from processing.transaction_schema import TransactionSchema
 
 class TransactionStreamProcessor:
     def __init__(self, exchange_rates_df, spark_session, kafka_bootstrap_servers):
