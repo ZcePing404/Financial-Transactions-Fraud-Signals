@@ -3,6 +3,7 @@ import sys
 
 from ingestion.transaction_producer import TransactionProducer
 from ingestion.transaction_consumer import TransactionConsumer
+from utils.hdfs_utils import HDFSClientManager
 from tests.ingestion import IngestionTest
 
 
@@ -25,12 +26,10 @@ def consumer(topic_name):
     if not selected_topic:
         print(f"Invalid topic choice. Choose from: {list(topic_mapping.keys())}")
         return
-        
+
     TransactionConsumer(
         bootstrap_servers="localhost:9092",
         topic_name=selected_topic,
-        hdfs_url='http://localhost:9870',
-        hdfs_user="student",
         hdfs_directory="ingestion",
         hdfs_filename=f"{topic_name}_data.json"
     ).start_streaming()
@@ -53,6 +52,7 @@ if __name__ == "__main__":
         sys.exit(1)
 
     command = sys.argv[1]
+
     if command == "setup":
         setup()
     elif command == "producer":

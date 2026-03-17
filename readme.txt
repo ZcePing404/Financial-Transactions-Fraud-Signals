@@ -134,6 +134,11 @@ Financial Transactions Fraud Signals
     1. Start Producer Service:
         (assignment-venv) student@PC25:~/Financial-Transactions-Fraud-Signals $ python main.py producer
 
+    Warning: if occurring this kind of errors:
+    -bash: ./manage_topics.sh: /bin/bash^M: bad interpreter: No such file or directory
+    Enter this:
+    sed -i -e 's/\r$//' manage_topics.sh
+
     2. Open another Powershell and login to student account.
 
     3. Start Consumer Service:

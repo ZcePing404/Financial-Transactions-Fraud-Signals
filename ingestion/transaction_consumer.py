@@ -1,20 +1,15 @@
 # Author: [Insert Your Name Here]
 import json
 from kafka import KafkaConsumer
-from hdfs import InsecureClient
+from utils.hdfs_utils import hdfs_manager
 
 class TransactionConsumer:
-    def __init__(self, bootstrap_servers, topic_name, hdfs_url, hdfs_user, hdfs_directory, hdfs_filename, batch_size=100):
+    def __init__(self, bootstrap_servers, topic_name, hdfs_directory, hdfs_filename, batch_size=100):
         self.hdfs_file_path = f"{hdfs_directory}/{hdfs_filename}"
         self.batch_size = batch_size
-        self.hdfs_client = self._init_hdfs_client(hdfs_url, hdfs_user, hdfs_directory)
+        self.hdfs_client = hdfs_manager.get_or_create_client(hdfs_directory=hdfs_directory)
         self.consumer = self._init_kafka_consumer(topic_name, bootstrap_servers)
         self.total_records_saved = 0
-
-    def _init_hdfs_client(self, hdfs_url, hdfs_user, hdfs_directory):
-        client = InsecureClient(hdfs_url, user=hdfs_user)
-        client.makedirs(hdfs_directory)
-        return client
 
     def _init_kafka_consumer(self, topic_name, bootstrap_servers):
         return KafkaConsumer(
