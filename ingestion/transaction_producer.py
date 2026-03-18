@@ -10,10 +10,10 @@ class TransactionProducer:
         self.producer = self._create_producer()
         self.sent_count = 0
         self.topics = {
-                "usa": "usa_transactions",
-                "singapore": "singapore_transactions",
-                "legit": "legit_transactions",
-                "fraud": "fraud_transactions"
+                "usa": "usa-transactions",
+                "singapore": "singapore-transactions",
+                "legit": "legit-transactions",
+                "fraud": "fraud-transactions"
         }
 
     def _create_producer(self):
