@@ -37,10 +37,15 @@ class TransactionStreamProcessor:
 
         return flattened_df
  
+    def shrink_df_for_display(self, transformed_df):
+        columns_to_display = ["transaction_id", "customer_id", "card_number", "merchant", "amount", "currency", "country", "high_risk_merchant", "is_fraud"]
+        return transformed_df.select(*columns_to_display)
+
     def write_to_hadoop(self, save_format, df, output_path, checkpoint_path):
         return df.writeStream \
             .format(save_format) \
             .option("path", output_path) \
+            .option("ignoreNullFields", "false") \
             .option("checkpointLocation", checkpoint_path) \
             .outputMode("append") \
             .start()
@@ -48,7 +53,7 @@ class TransactionStreamProcessor:
     def display_to_screen(self, df, checkpoint_path):
         return df.writeStream \
         .format("console") \
-        .outputMode("complete") \
+        .outputMode("append") \
         .option("checkpointLocation", checkpoint_path) \
         .trigger(processingTime='10 seconds') \
         .start()

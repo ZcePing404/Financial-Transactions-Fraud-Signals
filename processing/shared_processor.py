@@ -7,7 +7,7 @@ class SharedProcessor:
     def get_exchange_rate():
         rates_df = SparkManager().get_session().read \
             .option("multiLine", "true") \
-            .json("file:///home/student/Financial-Transactions-Fraud-Signals/processing/exchangeRates.json") \
+            .json("file:///home/student/Financial-Transactions-Fraud-Signals/processing/exchange_rate.json") \
             .cache()
 
         return broadcast(rates_df)
@@ -33,10 +33,10 @@ class SharedProcessor:
         invalid_df = flattened_df.filter(~is_valid_rule)
 
         invalid_with_reason = invalid_df.withColumn("failure_reason", \
-                            when(col("transaction_id").isNull(),"Missing Transaction ID") \
+                             when(col("transaction_id").isNull(),"Missing Transaction ID") \
                             .when(col("customer_id").isNull(), "Missing Customer ID") \
                             .when(col("timestamp").isNull(), "Missing timestamp") \
-                            .when((col("amount").isNull()) | (col("amount") <= 0), "Invalid Amount") \
+                            .when(col("amount").isNull() | (col("amount") <= 0), "Invalid Amount") \
                             .when(col("currency").isNull(), "Missing currency") \
                             .when(col("high_risk_merchant").isNull(), "MissingMerchant Risk Flag") \
                             .when(col("device_fingerprint").isNull(), "Missing device fingerprint") \
@@ -50,11 +50,9 @@ class SharedProcessor:
   
 
     @staticmethod
-    def transform_dataframe(valid_df, exchange_rates):
-        valid_df_with_time = valid_df.withColumn("ingestion_time", current_timestamp())
-
-        removed_duplicates_df = valid_df_with_time \
-                                .withWatermark("ingestion_time", "30 seconds") \
+    def transform_dataframe(valid_df, exchange_rate):
+        removed_duplicates_df = valid_df \
+                                .withWatermark("timestamp", "30 seconds") \
                                 .dropDuplicates(["transaction_id"])
 
         filled_missing_values_df = removed_duplicates_df.fillna({
@@ -77,8 +75,8 @@ class SharedProcessor:
         )
         
         enriched_df = convert_integer_to_boolean_df.join(
-            exchange_rates,
-            convert_integer_to_boolean_df.currency == exchange_rates.currency_code, "left")
+            exchange_rate,
+            "currency", "left")
 
         final_df = enriched_df.withColumn("amount_usd", col("amount") * coalesce(col("exchange_rate"), lit(1.0)))
 

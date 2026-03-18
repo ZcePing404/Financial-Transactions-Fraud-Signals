@@ -18,10 +18,10 @@ def producer():
 
 def consumer(topic_name):
     topic_mapping = {
-        "usa": "usa_transactions",
-        "sg": "singapore_transactions",
-        "legit": "legit_transactions",
-        "fraud": "fraud_transactions"
+        "usa": "usa-transactions",
+        "sg": "singapore-transactions",
+        "legit": "legit-transactions",
+        "fraud": "fraud-transactions"
     }
     
     selected_topic = topic_mapping.get(topic_name)
@@ -40,8 +40,7 @@ def stream():
     StreamTest().start_streaming_process()
 
 def batch():
-    # any code
-    return 0
+    BatchTest().start_batch_processing()
 
 def setup():
     IngestionTest().setup()

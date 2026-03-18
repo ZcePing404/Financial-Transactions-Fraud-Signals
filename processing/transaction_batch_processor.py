@@ -14,11 +14,15 @@ class TransactionBatchProcessor:
         self.checkpoint_dir = hdfs_manager.get_hdfs_url("checkpoints")
 
     def load_curated_data(self, dataset_name):
-        path = f"{self.curated_dir}/{dataset_name}.parquet"
+        path = os.path.join(self.curated_dir, dataset_name)
         print(f"Loading data from: {path}")
-        return self.spark.read.parquet(path)
+        try:
+            return self.spark.read.parquet(path)
+        except Exception as e:
+            return None
     
-    def save_processed_data(self, df, output_path):
+    def save_processed_data(self, df, output_file):
+        output_path = os.path.join(self.processed_dir, output_file)
         print(f"Saving processed data to: {output_path}")
         df.write \
             .mode("append") \
@@ -30,51 +34,20 @@ class TransactionBatchProcessor:
             last_time = checkpoint_df.collect()[0]["last_processed_time"]
             return last_time
         except Exception:
-            return "1970-01-01 00:00:00"
+            return datetime.strptime("1970-01-01 00:00:00", "%Y-%m-%d %H:%M:%S")
 
     def save_watermark(self, filename, new_time):
         time_df = self.spark.createDataFrame([(new_time,)], ["last_processed_time"])
         time_df.write.mode("overwrite").parquet(os.path.join(self.checkpoint_dir, filename))
-    
-
-    def start_batch_processing(self, batch_interval_second=10):
-        print("\n[BATCH] Checking HDFS for new data...")
-        files = ["usa_data", "sg_data", "legit_data", "fraud_data"]
-        
-        for file in files:
-            print(f"Processing {file}...")
-            last_run_time = self.get_last_watermark(file)
-            raw_df = self.load_curated_data(file)
-
-            max_curated_time_row = raw_df.agg(max("last_processed_time").alias("max_time")).collect()
-            max_curated_time = max_curated_time_row[0]["max_time"]
-            if not max_curated_time:
-                continue
-
-            is_valid = self._compare_timestamp(last_run_time, max_curated_time, batch_interval_second)
-
-            if(is_valid):
-                new_data_df = raw_df.filter(col("last_processed_time") > last_run_time)
-                new_row_count = new_data_df.count()
-                    
-                print(f"Processing {file}... Found {new_row_count} new records.")
-                
-                # --- (TODO: Step 3 - Apply Universal Enrichments Here) ---
-                
-                processed_df = new_data_df
-                output_folder = os.path.join(self.processed_dir, file)
-
-                self.save_processed_data(processed_df, output_folder)
-                self.save_watermark(file, max_curated_time)
 
 
-    def _compare_timestamp(self, old_time, latest_time, interval_second):
-        old_time_dt = datetime.strptime(old_time, "%Y-%m-%d %H:%M:%S")
-        latest_time_dt = datetime.strptime(latest_time, "%Y-%m-%d %H:%M:%S")
+    def compare_timestamp(self, old_time, latest_time, interval_second):
+        # old_time_dt = datetime.strptime(old_time, "%Y-%m-%d %H:%M:%S")
+        # latest_time_dt = datetime.strptime(latest_time, "%Y-%m-%d %H:%M:%S")
 
-        time_gap_seconds = (latest_time_dt - old_time_dt).total_seconds()
-        
-        if time_gap_seconds < interval_second:
+        time_gap_seconds = (latest_time - old_time).total_seconds()
+        print(f"Time Gap: {time_gap_seconds}")
+        if time_gap_seconds <= interval_second:
             return False
         else:
             return True
