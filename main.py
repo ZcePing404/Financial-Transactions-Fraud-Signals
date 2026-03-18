@@ -6,6 +6,7 @@ from ingestion.transaction_consumer import TransactionConsumer
 
 from tests.ingestion import IngestionTest
 from tests.stream import StreamTest
+from tests.batch import BatchTest
 
 
 def producer():
@@ -44,7 +45,7 @@ def batch():
 
 def setup():
     IngestionTest().setup()
-    StreamTest().preprocess_historical_data()
+    BatchTest().preprocess_historical_data()
 
 
 if __name__ == "__main__":
@@ -66,6 +67,8 @@ if __name__ == "__main__":
     elif command == "stream":
         stream()
     elif command == "batch":
+        batch()
+    elif command == "analysis":
         batch()
     else:
         print(f"Unknown command: {command}")

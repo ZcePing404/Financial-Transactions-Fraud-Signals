@@ -2,7 +2,7 @@ from tqdm import tqdm
 
 from utils.spark_utils import SparkManager
 from processing.transaction_stream_processor import TransactionStreamProcessor
-from processing.currency_repository import CurrencyRepository
+from processing.shared_processor import SharedProcessor
 
 from utils.hdfs_utils import hdfs_manager
 
@@ -18,11 +18,10 @@ class StreamTest:
     def __init__(self):
         self.spark_manager = SparkManager()
 
-        exchange_rate_repository = CurrencyRepository(self.spark_manager.get_session())
-        exchange_rates = exchange_rate_repository.load_rates("exchangeRates.json")
+        # exchange_rate_repository = CurrencyRepository(self.spark_manager.get_session())
+        # exchange_rates = exchange_rate_repository.load_rates()
 
         self.processor = TransactionStreamProcessor(
-            exchange_rates_df=exchange_rates, 
             spark_session=self.spark_manager.get_session(), 
             kafka_bootstrap_servers=KAFKA_BOOTSTRAP
             )
@@ -32,7 +31,7 @@ class StreamTest:
         
         raw_stream = self.processor.read_from_kafka(TOPICS)
         parsed_and_flattened_df = self.processor.parse_and_flatten_stream_dataframe(raw_stream)
-        valid_df, invalid_df = self.processor.check_dataframe_validity(parsed_and_flattened_df)
+        valid_df, invalid_df = SharedProcessor.check_dataframe_validity(parsed_and_flattened_df)
 
         save_invalid_df = self.processor.write_to_hadoop(
             save_format="parquet", 
@@ -41,7 +40,7 @@ class StreamTest:
             checkpoint_path=hdfs_manager.get_hdfs_url(INVALID_CHECKPOINT)
             )
 
-        final_df = self.processor.transform_dataframe(valid_df)
+        final_df = SharedProcessor.transform_dataframe(valid_df, self.exchange_rates)
         
         query = self.processor.write_to_hadoop(
             save_format="parquet", 
@@ -56,34 +55,3 @@ class StreamTest:
             )
         
         self.spark_manager.get_session().streams.awaitAnyTermination()
-
-    
-    def preprocess_historical_data(self):
-        files_to_process = ["usa_data.json", "sg_data.json", "legit_data.json", "fraud_data.json"]
-
-        with tqdm(total=len(files_to_process), desc="Batch Preprocessing Historical Data...") as pbar:
-            for f in files_to_process:
-                print(f"Processing {f}...")
-                
-                parsed_and_flattened_df = self.processor.parse_and_flatten_batch_dataframe(
-                    json_file_path=hdfs_manager.get_hdfs_url(f"ingestion/{f}")
-                )
-                
-                valid_df, invalid_df = self.processor.check_dataframe_validity(parsed_and_flattened_df)
-                final_df = self.processor.transform_dataframe(valid_df)
-
-                folder_name = f.replace(".json", "")
-                valid_output_path = hdfs_manager.get_hdfs_url(f"curated/{folder_name}")
-                invalid_output_path = hdfs_manager.get_hdfs_url(f"curated/invalid_{folder_name}")
-
-                invalid_df.write \
-                    .mode("overwrite") \
-                    .parquet(invalid_output_path)
-                
-                final_df.write \
-                    .mode("overwrite") \
-                    .parquet(valid_output_path)
-                
-                pbar.update(1)
-                
-        print("Batch preprocessing complete!")
