@@ -1,5 +1,5 @@
-from pyspark.sql.functions import from_json, current_timestamp, col, expr, when, broadcast, coalesce, lit
-from processing.TransactionSchema import TransactionSchema
+from pyspark.sql.functions import from_json, col, expr, when, broadcast, coalesce, lit
+from TransactionSchema import TransactionSchema
 
 class TransactionStreamProcessor:
     def __init__(self, exchange_rates_df, spark_session, kafka_bootstrap_servers):
@@ -34,26 +34,6 @@ class TransactionStreamProcessor:
         )
 
         return flattened_df
-    
-    def parse_and_flatten_batch_dataframe(self, json_file_path):
-        
-        raw_df = self.spark.read.json(json_file_path)
-        parsed_df = raw_df.withColumn(
-                    "velocity_struct", 
-                    from_json(col("velocity_last_hour"), self.velocity_schema)
-                )
-        
-        flattened_df = (
-            parsed_df.drop("velocity_last_hour")
-            .withColumn("num_transactions", col("velocity_struct.num_transactions"))
-            .withColumn("total_amount", col("velocity_struct.total_amount"))
-            .withColumn("unique_merchants", col("velocity_struct.unique_merchants"))
-            .withColumn("unique_countries", col("velocity_struct.unique_countries"))
-            .withColumn("max_single_amount", col("velocity_struct.max_single_amount"))
-            .drop("velocity_struct")
-        )
-
-        return flattened_df
 
 
     def check_dataframe_validity(self, flattened_df):
@@ -76,10 +56,10 @@ class TransactionStreamProcessor:
         invalid_df = flattened_df.filter(~is_valid_rule)
 
         invalid_with_reason = invalid_df.withColumn("failure_reason", \
-                            when(col("transaction_id").isNull(),"Missing Transaction ID") \
+                             when(col("transaction_id").isNull(),"Missing Transaction ID") \
                             .when(col("customer_id").isNull(), "Missing Customer ID") \
                             .when(col("timestamp").isNull(), "Missing timestamp") \
-                            .when((col("amount").isNull()) | (col("amount") <= 0), "Invalid Amount") \
+                            .when(col("amount").isNull() | (col("amount") <= 0), "Invalid Amount") \
                             .when(col("currency").isNull(), "Missing currency") \
                             .when(col("high_risk_merchant").isNull(), "MissingMerchant Risk Flag") \
                             .when(col("device_fingerprint").isNull(), "Missing device fingerprint") \
@@ -93,10 +73,8 @@ class TransactionStreamProcessor:
 
     
     def transform_dataframe(self, valid_df):
-        valid_df_with_time = valid_df.withColumn("ingestion_time", current_timestamp())
-
-        removed_duplicates_df = valid_df_with_time \
-                                .withWatermark("ingestion_time", "30 seconds") \
+        removed_duplicates_df = valid_df \
+                                .withWatermark("timestamp", "30 seconds") \
                                 .dropDuplicates(["transaction_id"])
 
         filled_missing_values_df = removed_duplicates_df.fillna({
@@ -120,17 +98,24 @@ class TransactionStreamProcessor:
         
         enriched_df = convert_integer_to_boolean_df.join(
             self.exchange_rates,
-            convert_integer_to_boolean_df.currency == self.exchange_rates.currency_code, "left")
+            "currency", "left")
 
         final_df = enriched_df.withColumn("amount_usd", col("amount") * coalesce(col("exchange_rate"), lit(1.0)))
 
         
         return final_df.withColumn("processed_at", expr("current_timestamp()"))
 
+
+    def shrink_df_for_display(self, transformed_df):
+        columns_to_display = ["transaction_id", "customer_id", "card_number", "merchant", "amount", "currency", "country", "high_risk_merchant", "is_fraud"]
+        return transformed_df.select(*columns_to_display)
+         
+
     def write_to_hadoop(self, save_format, df, output_path, checkpoint_path):
         return df.writeStream \
             .format(save_format) \
             .option("path", output_path) \
+            .option("ignoreNullFields", "false") \
             .option("checkpointLocation", checkpoint_path) \
             .outputMode("append") \
             .start()
@@ -138,7 +123,7 @@ class TransactionStreamProcessor:
     def display_to_screen(self, df, checkpoint_path):
         return df.writeStream \
         .format("console") \
-        .outputMode("complete") \
+        .outputMode("append") \
         .option("checkpointLocation", checkpoint_path) \
         .trigger(processingTime='10 seconds') \
         .start()
