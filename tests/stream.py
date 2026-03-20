@@ -10,9 +10,9 @@ KAFKA_BOOTSTRAP = "localhost:9092"
 TOPICS = "usa-transactions,singapore-transactions,legit-transactions,fraud-transactions"
 HADOOP_OUTPUT = "curated/transactions"
 INVALID_DF_HADOOP_OUTPUT = "curated/invalid_transactions"
-CHECKPOINT_DIR = "checkpoints/streaming_job"
-INVALID_CHECKPOINT = "checkpoints/invalid_transactions"
-DISPLAY_CHECKPOINT = "checkpoints/display_job"
+CHECKPOINT_DIR = "checkpoints/curated/streaming_job"
+INVALID_CHECKPOINT = "checkpoints/curated/invalid_transactions"
+DISPLAY_CHECKPOINT = "checkpoints/curated/display_job"
 
 class StreamTest:
     def __init__(self):
@@ -26,6 +26,7 @@ class StreamTest:
         
     
     def start_streaming_process(self):
+        print("Starting stream processing. Press Ctrl+C to stop.")
         try:
             raw_stream = self.processor.read_from_kafka(TOPICS)
             parsed_and_flattened_df = self.processor.parse_and_flatten_stream_dataframe(raw_stream)
