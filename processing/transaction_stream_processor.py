@@ -20,22 +20,8 @@ class TransactionStreamProcessor:
             .load()
 
     def parse_and_flatten_stream_dataframe(self, kafka_df):
-        
-        parsed_json_df = kafka_df.withColumn("value", expr("cast(value as string)"))
-        parsed_json_df = parsed_json_df.withColumn("values_json", from_json(col("value"), self.full_schema)).selectExpr("values_json.*")
-        parsed_json_df = parsed_json_df.withColumn("velocity_struct", from_json(col("velocity_last_hour"), self.velocity_schema))
-        
-        flattened_df = (
-            parsed_json_df.drop("velocity_last_hour")
-            .withColumn("num_transactions", col("velocity_struct.num_transactions"))
-            .withColumn("total_amount", col("velocity_struct.total_amount"))
-            .withColumn("unique_merchants", col("velocity_struct.unique_merchants"))
-            .withColumn("unique_countries", col("velocity_struct.unique_countries"))
-            .withColumn("max_single_amount", col("velocity_struct.max_single_amount"))
-            .drop("velocity_struct")
-        )
-
-        return flattened_df
+        string_df = kafka_df.withColumn("value", expr("cast(value as string)"))
+        return SharedProcessor.parse_and_flatten(string_df, self.full_schema, self.velocity_schema)
  
     def shrink_df_for_display(self, transformed_df):
         columns_to_display = ["transaction_id", "customer_id", "card_number", "merchant", "amount", "currency", "country", "high_risk_merchant", "is_fraud"]

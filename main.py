@@ -40,7 +40,7 @@ def stream():
     StreamTest().start_streaming_process()
 
 def batch():
-    BatchTest().start_batch_processing()
+    BatchTest().start_batch_processing(3600)
 
 def setup():
     IngestionTest().setup()
