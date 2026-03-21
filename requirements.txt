@@ -3,3 +3,4 @@ kafka-python
 pyspark
 kagglehub
 hdfs
+matplotlib

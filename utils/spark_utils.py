@@ -13,6 +13,7 @@ class SparkManager:
                 .config("spark.jars.packages", "org.apache.spark:spark-sql-kafka-0-10_2.13:3.5.5")
 
         self.spark = builder.getOrCreate()
+        self.spark.sparkContext.setLogLevel("ERROR")
 
     def get_session(self):
         return self.spark

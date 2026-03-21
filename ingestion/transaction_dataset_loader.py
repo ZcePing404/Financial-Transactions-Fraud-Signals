@@ -31,7 +31,7 @@ class TransactionDatasetLoader:
         
         return csv_path
 
-    def save_file(self, csv_path, output_dir, records_to_extract=10000):
+    def save_file(self, csv_path, output_dir, records_to_extract=700000):
         total_rows = sum(1 for _ in open(csv_path)) - 1
         total_chunks = math.ceil(total_rows / self.chunk_size)
         split_point = total_rows - records_to_extract

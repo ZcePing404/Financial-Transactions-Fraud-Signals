@@ -117,6 +117,11 @@ Financial Transactions Fraud Signals
         c. Delete all topics
         ./manage_topics.sh delete
 
+        Warning: if occurring this kind of errors:
+        -bash: ./manage_topics.sh: /bin/bash^M: bad interpreter: No such file or directory
+        Enter this:
+        sed -i -e 's/\r$//' manage_topics.sh
+
 3.2 Prepare the data
     1. Ensure under the student account.
 
@@ -134,18 +139,33 @@ Financial Transactions Fraud Signals
     1. Start Producer Service:
         (assignment-venv) student@PC25:~/Financial-Transactions-Fraud-Signals $ python main.py producer
 
-    Warning: if occurring this kind of errors:
-    -bash: ./manage_topics.sh: /bin/bash^M: bad interpreter: No such file or directory
-    Enter this:
-    sed -i -e 's/\r$//' manage_topics.sh
-
     2. Open another Powershell and login to student account.
 
     3. Start Consumer Service:
         (assignment-venv) student@PC25:~/Financial-Transactions-Fraud-Signals $ python main.py consumer {subsribe topic}
 
 3.4 Run the demo:
-    // Provide instructions here
+    Inside the (assignment-venv) student@PC25:~/Financial-Transactions-Fraud-Signals $
+
+    3.4.1 Ingestion Part
+        Run Consumer with provided topics:
+        Powershell 1 >> Run command: python main.py consumer usa/sg/fraud/legit
+
+        Run Producer:
+        Powershell 2 >> Run command: python main.py producer
+
+    3.4.2 Stream Processing Part
+        When the producer is running:
+        Powershell 3 >> Run command: python main.py stream
+        Ps. The screen will display all the received data stream.
+
+    3.4.3 Batch Processing Part
+        When the stream processing is running:
+        Powershell 4 >> Run command: python main.py batch
+        Ps. The screen will display the received data intermittently.
+
+        To view the report:
+        Powershell 5 >> Run command: python main.py analysis
 
 3.5 Stop Service
     In hduser@PC25:~$

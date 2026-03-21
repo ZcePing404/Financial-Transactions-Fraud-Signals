@@ -20,11 +20,17 @@ class BatchTest:
         self.exchange_rate = SharedProcessor.get_exchange_rate()
         self.FILE_NAME = "transactions"
 
-    def start_batch_processing(self, batch_interval_second=10):
+    def start_batch_processing(self, day=1, loop=0):
         print("Starting batch processing. Press Ctrl+C to stop.")
         try:
-            while True:
-                self._batch_process(batch_interval_second)
+            condition = True
+            while condition:
+                if(loop > 0):
+                    loop -= 1
+                    condition = loop > 0
+
+                self._batch_process(day)
+                # ...
                 time.sleep(5)
                 
         except KeyboardInterrupt:
@@ -34,39 +40,42 @@ class BatchTest:
             print(f"[ERROR] An unexpected error occurred: {e}")
 
     
-    def _batch_process(self, batch_interval_second):            
+    def _batch_process(self, day):            
+        print(f"Reading {self.FILE_NAME}...")
         raw_df = self.processor.load_curated_data(self.FILE_NAME)
         if raw_df is None:
             print(f"{self.FILE_NAME} is empty.")
             return
-        
-        last_run_time = self.processor.get_last_watermark(self.FILE_NAME, raw_df)
 
-        print(f"Reading {self.FILE_NAME}...")
+        last_run_time = self.processor.get_last_watermark(self.FILE_NAME)
+        if last_run_time is None:
+            min_time_row = raw_df.select(min(col("timestamp").cast("timestamp")).alias("min_time")).collect()
+            last_run_time = min_time_row[0]["min_time"]
+
+        start_of_day = last_run_time.replace(hour=0, minute=0, second=0, microsecond=0)
+        end_of_day = (start_of_day + timedelta(days=day)) - timedelta(microseconds=1)
+
         max_time_row = raw_df.agg(max("timestamp").alias("max_time")).collect()
         max_time = max_time_row[0]["max_time"]
         if not max_time:
             return
 
-        is_valid = self.processor.compare_timestamp(last_run_time, max_time, batch_interval_second)
-
         new_row_count = 0
-        if(is_valid):
-            target_end_time = last_run_time + timedelta(seconds=batch_interval_second)
+        if max_time > end_of_day:
             new_data_df = raw_df.filter(
-                (col("timestamp") > last_run_time) & 
-                (col("timestamp") <= target_end_time)
+                (col("timestamp") > start_of_day) & 
+                (col("timestamp") <= end_of_day)
             )
             new_row_count = new_data_df.count()
                 
-            print(f"Processing from timestamp {last_run_time} to {target_end_time}... Found {new_row_count} new records.")
+            print(f"Processing from day {start_of_day} to {end_of_day}... Found {new_row_count} new records.")
             
             if new_row_count > 0:
                 enriched_df = self.processor.data_enrich(new_data_df)
                 processed_df = self.processor.data_aggregate(enriched_df)
                 self.processor.save_processed_data(processed_df, self.FILE_NAME)
 
-            self.processor.save_watermark(self.FILE_NAME, target_end_time)
+            self.processor.save_watermark(self.FILE_NAME, end_of_day + timedelta(microseconds=1))
         
         return new_row_count
     
@@ -100,9 +109,5 @@ class BatchTest:
                 
                 parsed_and_flattened_df.unpersist()
                 pbar.update(1)
-
-        records = self._batch_process(604800)
-        while(records > 0):
-            records = self._batch_process(604800)
             
         print("\nBatch preprocessing complete!")

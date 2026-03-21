@@ -65,12 +65,12 @@ class SharedProcessor:
             "card_present": False,
             "device": "UNKNOWN",
             "channel": "UNKNOWN",
-            "distance_from_home": 0,
+            "distance_from_home": False,
             "weekend_transaction": False
         })
 
         convert_integer_to_boolean_df = filled_missing_values_df.withColumn(
-            "is_distance_from_home",
+            "distance_from_home",
             when(col("distance_from_home") == 1, True).otherwise(False)
         )
         
@@ -95,11 +95,11 @@ class SharedProcessor:
         
         flattened_df = (
             parsed_df.drop("velocity_last_hour")
-            .withColumn("num_transactions", col("velocity_struct.num_transactions"))
-            .withColumn("total_amount", col("velocity_struct.total_amount"))
-            .withColumn("unique_merchants", col("velocity_struct.unique_merchants"))
-            .withColumn("unique_countries", col("velocity_struct.unique_countries"))
-            .withColumn("max_single_amount", col("velocity_struct.max_single_amount"))
+            .withColumn("hour_num_transactions", col("velocity_struct.num_transactions"))
+            .withColumn("hour_total_amount", col("velocity_struct.total_amount"))
+            .withColumn("hour_unique_merchants", col("velocity_struct.unique_merchants"))
+            .withColumn("hour_unique_countries", col("velocity_struct.unique_countries"))
+            .withColumn("hour_max_single_amount", col("velocity_struct.max_single_amount"))
             .drop("velocity_struct")
         )
 
