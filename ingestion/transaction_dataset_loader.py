@@ -77,19 +77,25 @@ class TransactionDatasetLoader:
         if not fraud_df.empty: fraud_df.to_json(f"{output_dir}/{files_to_upload[4]}", orient="records", lines=True, mode='a')
 
 
-    def save_to_hdfs(self, output_dir):                
+    def save_to_hdfs(self, output_dir):
         try:
             client = hdfs_manager.get_or_create_client(self.hdfs_directory)
-            
+
             for file_name in files_to_upload:
+                if file_name == "transactions.json":
+                    print("Skipping transactions.json because it will be ingested via Kafka")
+                    continue
+
                 local_path = f"{output_dir}/{file_name}"
                 hdfs_destination = f"{self.hdfs_directory}/{file_name}"
-                
+
                 if os.path.exists(local_path):
                     print(f"Uploading {file_name}...")
                     client.upload(hdfs_destination, local_path, overwrite=True)
-                    
-            print("All files successfully stored in HDFS!")
-            
+                else:
+                    print(f"Skipped {file_name}: file not found")
+
+            print("Selected files successfully stored in HDFS!")
+
         except Exception as e:
             print(f"Error writing to HDFS: {e}")
