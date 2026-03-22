@@ -23,5 +23,7 @@
   {"currency": "IDR", "exchange_rate": 0.000064, "currency_name": "Indonesian Rupiah"},
   {"currency": "TRY", "exchange_rate": 0.031, "currency_name": "Turkish Lira"},
   {"currency": "TWD", "exchange_rate": 0.032, "currency_name": "Taiwan Dollar"},
-  {"currency": "PHP", "exchange_rate": 0.018, "currency_name": "Philippine Peso"}
+  {"currency": "PHP", "exchange_rate": 0.018, "currency_name": "Philippine Peso"},
+  {"currency": "NGN", "exchange_rate": 0.00074, "currency_name": "Nigerian Naira"},
+  {"currency": "RUB", "exchange_rate": 0.012, "currency_name": "Russian Ruble"}
 ]

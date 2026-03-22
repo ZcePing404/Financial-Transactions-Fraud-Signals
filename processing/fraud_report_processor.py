@@ -11,6 +11,7 @@ from utils.spark_utils import SparkManager
 HOUR_TREND_PATH = "storage/reports/hour_trend/"
 WEEK_TREND_PATH = "storage/reports/week_trend/"
 MERCHANT_PATH = "storage/reports/merchant_analysis/"
+COUNTRY_PATH = "storage/reports/country_analysis/"
 
 class FraudReportProcessor:
     def __init__(self):
@@ -238,7 +239,7 @@ class FraudReportProcessor:
         while(not is_valid):
             print(f"\n* Available Date: [ {start_date} ] to [ {end_date} ]")
             start_input = input("Enter Start Date (YYYY-MM-DD): ")
-            end_input = input("Enter End Date (YYYY-MM-DD): ")
+            end_input = input("Enter End Date   (YYYY-MM-DD): ")
 
             period_df = df.filter(col("transaction_date").between(start_input, end_input))
 
@@ -303,42 +304,123 @@ class FraudReportProcessor:
         
         print(f"\nchart generating...")
 
-        chart_stats = period_df.groupBy("merchant_category") \
+        chart_stats = period_df.groupBy("merchant_category", "merchant_type") \
             .agg(
-                sum(when(col("is_fraud") == False, 1).otherwise(0)).alias("legit_transactions"),
                 sum(when(col("is_fraud") == True, 1).otherwise(0)).alias("fraud_transactions")
-            ) \
-            .orderBy(col("fraud_transactions").desc())
+            )
 
         pdf = chart_stats.toPandas() 
+        
+        pivot_df = pdf.pivot(index='merchant_category', columns='merchant_type', values='fraud_transactions').fillna(0)
+        
+        pivot_df['total_fraud'] = pivot_df.sum(axis=1)
+        pivot_df = pivot_df.sort_values('total_fraud', ascending=False).drop(columns=['total_fraud'])
+        
+        fig, ax1 = plt.subplots(figsize=(14, 7))
 
-        pdf = pdf.sort_values("fraud_transactions", ascending=True)
-        
-        pdf['legit_negative'] = pdf['legit_transactions'] * -1
-        
-        fig, ax1 = plt.subplots(figsize=(12, 8))
+        pivot_df.plot(kind='bar', stacked=True, ax=ax1, width=0.7, colormap='tab20', edgecolor='black', linewidth=0.5)
 
-        ax1.set_xlabel('Number of Transactions', fontsize=12, fontweight='bold')
-        ax1.set_ylabel('Merchant Category', fontsize=12, fontweight='bold')
-
-        ax1.barh(pdf['merchant_category'], pdf['legit_negative'], 
-                 color='blue', height=0.6, label='Legit Volume')
-        ax1.barh(pdf['merchant_category'], pdf['fraud_transactions'], 
-                 color='red', height=0.6, label='Fraud Volume')
+        ax1.set_xlabel('Merchant Category', fontsize=12, fontweight='bold')
+        ax1.set_ylabel('Number of Fraud Transactions', fontsize=12, fontweight='bold')
         
-        ax1.xaxis.set_major_formatter(ticker.FuncFormatter(lambda x, pos: f"{abs(int(x)):,}"))
+        plt.xticks(rotation=45, ha='right')
         
-        ax1.axvline(0, color='black', linewidth=1.5, linestyle='solid')
-
-        ax1.legend(loc='upper right')
+        ax1.legend(title='Merchant Type', bbox_to_anchor=(1.01, 1), loc='upper left')
         
-        plt.title(f"Butterfly Plot of Fraud vs Legit ({start_input} to {end_input})", fontsize=14, fontweight='bold')
-        plt.grid(axis='x', alpha=0.3)
+        plt.title(f"Fraud Analysis by Merchant Category & Type ({start_input} to {end_input})", fontsize=14, fontweight='bold')
+        plt.grid(axis='y', alpha=0.3)
         fig.tight_layout()
 
         print(f"Report generated from {start_input} to {end_input}.")
 
         file_path = f"{MERCHANT_PATH}merchant_{start_input}_{end_input}.png"
+        plt.savefig(file_path, dpi=300) 
+        plt.close(fig) 
+        
+        print(f"The graph saved at: {file_path}")
+
+        input("\nPress Enter to continue...")
+
+    def plot_country_fraud_analysis(self):        
+        print("\n--- Country Fraud Analysis ---")
+
+        df = self._load_file()
+        if df is None:
+            return
+
+        start_date, end_date = self._get_date_range(df)
+
+        is_valid = False
+        while(not is_valid):
+            print(f"\n* Available Date: [ {start_date} ] to [ {end_date} ]")
+            start_input = input("Enter Start Date (YYYY-MM-DD): ")
+            end_input = input("Enter End Date   (YYYY-MM-DD): ")
+                
+            period_df = df.filter(col("transaction_date").between(start_input, end_input))
+            
+            country_stats = period_df.groupBy("country") \
+                .agg(
+                    sum(when(col("is_fraud") == False, 1).otherwise(0)).alias("legit_transactions"),
+                    sum(when(col("is_fraud") == True, 1).otherwise(0)).alias("fraud_transactions"),
+                    sum(when(col("is_fraud") == True, col("amount_usd")).otherwise(0)).alias("total_fraud_amount")
+                ) \
+                .orderBy(col("total_fraud_amount").desc())
+
+            if country_stats.isEmpty():
+                print(f"No data found from {start_input} to {end_input}.")
+                input("\nPress to continue...")
+            else: 
+                is_valid = True
+
+        print(f"\nTop High-Risk Countries from {start_input} to {end_input}")
+        
+        display_stats = country_stats.withColumn("Total Fraud Amount", format_string("$%,.2f", col("total_fraud_amount"))) \
+                    .withColumnRenamed("country", "Country") \
+                    .withColumnRenamed("legit_transactions", "Legit Transactions") \
+                    .withColumnRenamed("fraud_transactions", "Fraud Transactions") \
+                    .select("Country", "Legit Transactions", "Fraud Transactions", "Total Fraud Amount")
+                    
+        display_stats.show(20, truncate=False)
+        
+        print(f"\nchart generating...")
+            
+        pdf = country_stats.limit(15).toPandas() 
+        pdf = pdf.fillna(0)
+        
+        pdf = pdf.sort_values("total_fraud_amount", ascending=True)
+        
+        fig, ax1 = plt.subplots(figsize=(12, 8))
+
+        bars = ax1.barh(pdf['country'], pdf['total_fraud_amount'], color='darkred', height=0.7, edgecolor='black')
+
+        ax1.set_xlabel('Total Fraud Amount (USD)', fontsize=12, fontweight='bold')
+        ax1.set_ylabel('Country', fontsize=12, fontweight='bold')
+
+        ax1.xaxis.set_major_formatter(ticker.FuncFormatter(lambda x, pos: f"${int(x):,}"))
+
+        for i, bar in enumerate(bars):
+            txn_count = int(pdf.iloc[i]['fraud_transactions'])
+
+            ax1.text(
+                bar.get_width() + (bar.get_width() * 0.01), 
+                bar.get_y() + bar.get_height() / 2,         
+                f"{txn_count:,} txns",                      
+                va='center', ha='left', fontsize=10, fontweight='bold', color='black'
+            )
+
+        plt.title(f"Countries by Total Fraud Amount ({start_input} to {end_input})", fontsize=14, fontweight='bold')
+        
+        plt.grid(axis='x', linestyle='--', alpha=0.5)
+        
+        ax1.set_xlim(right=pdf['total_fraud_amount'].max() * 1.15) 
+        
+        fig.tight_layout()
+
+        print(f"Report generated from {start_input} to {end_input}.")
+        
+        import os
+        os.makedirs("reports", exist_ok=True)
+        file_path = f"{COUNTRY_PATH}country_analysis_{start_input}_{end_input}.png"
         plt.savefig(file_path, dpi=300) 
         plt.close(fig) 
         

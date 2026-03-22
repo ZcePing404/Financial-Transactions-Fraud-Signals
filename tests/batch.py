@@ -41,7 +41,7 @@ class BatchTest:
 
     
     def _batch_process(self, day):            
-        print(f"Reading {self.FILE_NAME}...")
+        print(f"\nReading {self.FILE_NAME}...")
         raw_df = self.processor.load_curated_data(self.FILE_NAME)
         if raw_df is None:
             print(f"{self.FILE_NAME} is empty.")
@@ -73,9 +73,14 @@ class BatchTest:
             if new_row_count > 0:
                 enriched_df = self.processor.data_enrich(new_data_df)
                 processed_df = self.processor.data_aggregate(enriched_df)
+
+                processed_df = processed_df.coalesce(1)
+
                 self.processor.save_processed_data(processed_df, self.FILE_NAME)
 
             self.processor.save_watermark(self.FILE_NAME, end_of_day + timedelta(microseconds=1))
+        else:
+            print(f"Skipped processing, data timestamp ({max_time}) not enough {day} day.")
         
         return new_row_count
     
