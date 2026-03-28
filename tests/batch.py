@@ -19,6 +19,8 @@ class BatchTest:
         self.processor = TransactionBatchProcessor(SparkManager(job_type="batch").get_session())
         self.exchange_rate = SharedProcessor.get_exchange_rate()
         self.FILE_NAME = "transactions"
+        self.COUNTRY_FILE_NAME = "country_summary"
+        self.MERCHANT_FILE_NAME = "merchant_summary"
 
     def start_batch_processing(self, day=1, loop=0):
         print("Starting batch processing. Press Ctrl+C to stop.")
@@ -74,9 +76,11 @@ class BatchTest:
                 enriched_df = self.processor.data_enrich(new_data_df)
                 processed_df = self.processor.data_aggregate(enriched_df)
 
-                processed_df = processed_df.coalesce(1)
+                country_summary, merchant_summary = self.processor.analysis_aggregate(processed_df)
 
                 self.processor.save_processed_data(processed_df, self.FILE_NAME)
+                self.processor.save_processed_data(country_summary, self.COUNTRY_FILE_NAME)
+                self.processor.save_processed_data(merchant_summary, self.MERCHANT_FILE_NAME)
 
             self.processor.save_watermark(self.FILE_NAME, end_of_day + timedelta(microseconds=1))
         else:

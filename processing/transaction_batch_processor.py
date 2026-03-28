@@ -71,4 +71,18 @@ class TransactionBatchProcessor:
             .withColumn("daily_unique_ips", size(collect_set("ip_address").over(customer_daily_window)))
             
         return agg_df
+    
+    def analysis_aggregate(self, df):
+        country_summary = df.groupBy("transaction_date", "country").agg(
+            sum(when(col("is_fraud") == False, 1).otherwise(0)).alias("legit_transactions"),
+            sum(when(col("is_fraud") == True, 1).otherwise(0)).alias("fraud_transactions"),
+            sum(when(col("is_fraud") == True, col("amount_usd")).otherwise(0)).alias("total_fraud_amount")
+        ).coalesce(1)
+
+        merchant_summary = df.groupBy("transaction_date", "merchant_category", "merchant_type", "high_risk_merchant").agg(
+            sum(when(col("is_fraud") == False, 1).otherwise(0)).alias("legit"),
+            sum(when(col("is_fraud") == True, 1).otherwise(0)).alias("fraud")
+        ).coalesce(1)
+
+        return country_summary, merchant_summary
 

@@ -50,6 +50,7 @@ def setup():
     IngestionTest().setup()
     BatchTest().preprocess_historical_data()
     BatchTest().start_batch_processing(day=7, loop=3)
+    BatchTest().start_batch_processing(day=5, loop=1)
 
 
 if __name__ == "__main__":

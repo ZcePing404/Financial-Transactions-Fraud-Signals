@@ -17,11 +17,13 @@ class FraudReportProcessor:
     def __init__(self):
         self.spark = SparkManager(job_type="batch").get_session()
         self.processed_path = hdfs_manager.get_hdfs_url("processed") + "/transactions/*.parquet"
+        self.country_summary_path = hdfs_manager.get_hdfs_url("processed") + "/country_summary/*.parquet"
+        self.merchant_summary_path = hdfs_manager.get_hdfs_url("processed") + "/merchant_summary/*.parquet"
     
-    def _load_file(self):
+    def _load_file(self, file_path):
         try:
             print("Loading dataset...")
-            return self.spark.read.parquet(self.processed_path)
+            return self.spark.read.parquet(file_path)
             
         except Exception as e:
             print("[ERROR] Could not load processed data")
@@ -229,7 +231,7 @@ class FraudReportProcessor:
     def plot_merchant_analysis(self):        
         print("\n--- Merchant Category Fraud Analysis ---")
 
-        df = self._load_file()
+        df = self._load_file(self.merchant_summary_path)
         if df is None:
             return
 
@@ -244,13 +246,13 @@ class FraudReportProcessor:
             period_df = df.filter(col("transaction_date").between(start_input, end_input))
 
             detail_df = period_df.groupBy("merchant_category", "merchant_type", "high_risk_merchant").agg(
-                sum(when(col("is_fraud") == False, 1).otherwise(0)).alias("legit"),
-                sum(when(col("is_fraud") == True, 1).otherwise(0)).alias("fraud")
+                sum("legit").alias("legit"),
+                sum("fraud").alias("fraud")
             )
             
             cat_totals_df = period_df.groupBy("merchant_category").agg(
-                sum(when(col("is_fraud") == False, 1).otherwise(0)).alias("cat_legit"),
-                sum(when(col("is_fraud") == True, 1).otherwise(0)).alias("cat_fraud")
+                sum("legit").alias("cat_legit"),
+                sum("fraud").alias("cat_fraud")
             )
 
             window_rank = Window.orderBy(desc("cat_fraud"))
@@ -304,10 +306,9 @@ class FraudReportProcessor:
         
         print(f"\nchart generating...")
 
-        chart_stats = period_df.groupBy("merchant_category", "merchant_type") \
-            .agg(
-                sum(when(col("is_fraud") == True, 1).otherwise(0)).alias("fraud_transactions")
-            )
+        chart_stats = period_df.groupBy("merchant_category", "merchant_type").agg(
+                sum("fraud").alias("fraud_transactions")
+        )
 
         pdf = chart_stats.toPandas() 
         
@@ -344,7 +345,7 @@ class FraudReportProcessor:
     def plot_country_fraud_analysis(self):        
         print("\n--- Country Fraud Analysis ---")
 
-        df = self._load_file()
+        df = self._load_file(self.country_summary_path)
         if df is None:
             return
 
@@ -360,9 +361,9 @@ class FraudReportProcessor:
             
             country_stats = period_df.groupBy("country") \
                 .agg(
-                    sum(when(col("is_fraud") == False, 1).otherwise(0)).alias("legit_transactions"),
-                    sum(when(col("is_fraud") == True, 1).otherwise(0)).alias("fraud_transactions"),
-                    sum(when(col("is_fraud") == True, col("amount_usd")).otherwise(0)).alias("total_fraud_amount")
+                    sum("legit_transactions").alias("legit_transactions"),
+                    sum("fraud_transactions").alias("fraud_transactions"),
+                    sum("total_fraud_amount").alias("total_fraud_amount")
                 ) \
                 .orderBy(col("total_fraud_amount").desc())
 
