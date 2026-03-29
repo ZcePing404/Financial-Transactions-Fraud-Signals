@@ -1,6 +1,8 @@
 from pyspark.sql.functions import from_json, current_timestamp, col, expr, when, broadcast, coalesce, lit
 from processing.transaction_schema import TransactionSchema
 from processing.shared_processor import SharedProcessor
+from utils.mongodb_utils import mongo_manager
+
 # from processing.shared_processor import exchange_rates_df
 
 class TransactionStreamProcessor:
@@ -35,6 +37,7 @@ class TransactionStreamProcessor:
             .option("checkpointLocation", checkpoint_path) \
             .outputMode("append") \
             .start()
+
 
     def display_to_screen(self, df, checkpoint_path):
         return df.writeStream \

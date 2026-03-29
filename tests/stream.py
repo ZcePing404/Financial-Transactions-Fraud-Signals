@@ -6,6 +6,8 @@ from processing.shared_processor import SharedProcessor
 
 from utils.hdfs_utils import hdfs_manager
 
+from processing.mongo_repo import MongoRepository
+
 KAFKA_BOOTSTRAP = "localhost:9092"
 TOPICS = "usa-transactions,singapore-transactions,legit-transactions,fraud-transactions"
 HADOOP_OUTPUT = "curated/transactions"
@@ -17,7 +19,7 @@ DISPLAY_CHECKPOINT = "checkpoints/curated/display_job"
 class StreamTest:
     def __init__(self):
         self.spark_manager = SparkManager()
-
+        self.mongo_repo = MongoRepository(collection_name="fraud_analysis")
         self.processor = TransactionStreamProcessor(
             spark_session=self.spark_manager.get_session(), 
             kafka_bootstrap_servers=KAFKA_BOOTSTRAP
@@ -43,12 +45,31 @@ class StreamTest:
             
             display_df = self.processor.shrink_df_for_display(final_df)
 
+            
+            
             query = self.processor.write_to_hadoop(
                 save_format="parquet", 
                 df=final_df, 
                 output_path=hdfs_manager.get_hdfs_url(HADOOP_OUTPUT), 
                 checkpoint_path=hdfs_manager.get_hdfs_url(CHECKPOINT_DIR)
                 )
+
+
+            selected_df = final_df.select(
+                "transaction_id",
+                "customer_id",
+                "timestamp",
+                "merchant_category",
+                "amount_usd",
+                "is_fraud",
+                "merchant",
+                "country"
+                
+            )
+            mongo_query = self.mongo_repo.write_stream(
+                df = selected_df,
+                checkpoint_path = hdfs_manager.get_hdfs_url("checkpoints/mongo_atlas")
+            )
             
             display = self.processor.display_to_screen(
                 df=display_df, 

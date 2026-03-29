@@ -9,6 +9,8 @@ from tests.stream import StreamTest
 from tests.batch import BatchTest
 from tests.analysis import AnalysisTest
 
+from tests.mongoquery import ReportView
+
 
 def producer():
     TransactionProducer(
@@ -46,6 +48,12 @@ def batch():
 def analysis():
     AnalysisTest().menu()
 
+def report():
+    from processing.mongo_repo import MongoRepository
+    repo = MongoRepository(collection_name = "fraud_analysis")
+    view = ReportView(repo)
+    view.display_menu_loop()
+
 def setup():
     IngestionTest().setup()
     BatchTest().preprocess_historical_data()
@@ -75,5 +83,7 @@ if __name__ == "__main__":
         batch()
     elif command == "analysis":
         analysis()
+    elif command == "report" :
+        report()
     else:
         print(f"Unknown command: {command}")
