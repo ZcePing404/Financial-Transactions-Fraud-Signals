@@ -1,7 +1,7 @@
 from utils.mongodb_utils import mongo_manager
 from pymongo import MongoClient
 
-class MongoRepository:
+class MongoDBRepository:
     def __init__(self, collection_name="fraud_analysis"):
             self.collection_name = collection_name
             self.options = mongo_manager.get_spark_options(self.collection_name)
@@ -14,7 +14,6 @@ class MongoRepository:
             
             self.database_name = "FTFS"
             
-            # 3. Finally, establish the connection
             try:
                 self.client = MongoClient(
                     self.uri, 
@@ -22,7 +21,7 @@ class MongoRepository:
                 )
                 self.db = self.client[self.database_name]
                 self.collection = self.db[self.collection_name]
-                # Test connection immediately
+
                 self.client.admin.command('ping') 
             except Exception as e:
                 print(f"DATABASE CONNECTION ERROR: {e}")
@@ -66,7 +65,7 @@ class MongoRepository:
                 "transaction_count": {"$sum": 1}
             }},
             {"$sort": {"total_volume": -1}},
-            {"$limit": 10} # Keeps the report readable
+            {"$limit": 10}
         ]
         return list(self.collection.aggregate(pipeline))
 

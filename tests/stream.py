@@ -6,7 +6,7 @@ from processing.shared_processor import SharedProcessor
 
 from utils.hdfs_utils import hdfs_manager
 
-from processing.mongo_repo import MongoRepository
+from storage.mongodb_repository import MongoDBRepository
 
 KAFKA_BOOTSTRAP = "localhost:9092"
 TOPICS = "usa-transactions,singapore-transactions,legit-transactions,fraud-transactions"
@@ -19,7 +19,7 @@ DISPLAY_CHECKPOINT = "checkpoints/curated/display_job"
 class StreamTest:
     def __init__(self):
         self.spark_manager = SparkManager()
-        self.mongo_repo = MongoRepository(collection_name="fraud_analysis")
+        self.mongo_repo = MongoDBRepository(collection_name="fraud_analysis")
         self.processor = TransactionStreamProcessor(
             spark_session=self.spark_manager.get_session(), 
             kafka_bootstrap_servers=KAFKA_BOOTSTRAP

@@ -1,12 +1,11 @@
 import os
-from processing.mongo_repo import MongoRepository
+from storage.mongodb_repository import MongoDBRepository
 
 class ReportView:
-    def __init__(self, repo: MongoRepository):
+    def __init__(self, repo: MongoDBRepository):
         self.repo = repo
 
     def clear_screen(self):
-        # Keeps the terminal clean between reports
         os.system('cls' if os.name == 'nt' else 'clear')
 
     def display_menu_loop(self):
@@ -53,7 +52,7 @@ class ReportView:
     def show_category_risk_report(self):
         self.clear_screen()
         print("\nFetching Category Risk Report...")
-        # FIX: Call the method from the repo
+
         data = self.repo.get_category_risk_report()
         
         print(f"\n{'CATEGORY':<20} | {'TRANSACTION COUNT':<15}")
@@ -68,7 +67,6 @@ class ReportView:
             print("   REPORT: TOP MERCHANTS BY TRANSACTION VOLUME   ")
             print("="*50)
             
-            # 1. Call the repo
             data = self.repo.get_merchant_volume_report()
             
             if not data:
@@ -90,7 +88,6 @@ class ReportView:
         print("      REPORT: GLOBAL FRAUD DISTRIBUTION      ")
         print("="*50)
         
-        # 1. Call the repo
         data = self.repo.get_fraud_by_country()
         
         if not data:

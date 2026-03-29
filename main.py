@@ -48,8 +48,8 @@ def batch():
 def analysis():
     AnalysisTest().menu()
 
-def report():
-    from processing.mongo_repo import MongoRepository
+def mongodb_report():
+    from storage.mongodb_repository import MongoRepository
     repo = MongoRepository(collection_name = "fraud_analysis")
     view = ReportView(repo)
     view.display_menu_loop()
@@ -57,8 +57,7 @@ def report():
 def setup():
     IngestionTest().setup()
     BatchTest().preprocess_historical_data()
-    BatchTest().start_batch_processing(day=7, loop=3)
-    BatchTest().start_batch_processing(day=5, loop=1)
+    BatchTest().start_batch_processing(day=7, loop=4)
 
 
 if __name__ == "__main__":
@@ -83,7 +82,7 @@ if __name__ == "__main__":
         batch()
     elif command == "analysis":
         analysis()
-    elif command == "report" :
-        report()
+    elif command == "mongodb":
+        mongodb_report()
     else:
         print(f"Unknown command: {command}")
