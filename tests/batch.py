@@ -33,7 +33,7 @@ class BatchTest:
 
                 self._batch_process(day)
                 # ...
-                time.sleep(5)
+                time.sleep(15)
                 
         except KeyboardInterrupt:
             print("\nBatch processor shut down by user.")

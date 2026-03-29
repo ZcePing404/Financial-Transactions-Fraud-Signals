@@ -8,10 +8,10 @@ from pyspark.sql.window import Window
 from utils.hdfs_utils import hdfs_manager
 from utils.spark_utils import SparkManager
 
-HOUR_TREND_PATH = "storage/reports/hour_trend/"
-WEEK_TREND_PATH = "storage/reports/week_trend/"
-MERCHANT_PATH = "storage/reports/merchant_analysis/"
-COUNTRY_PATH = "storage/reports/country_analysis/"
+HOUR_TREND_PATH = "storage/reports/hour_trend"
+WEEK_TREND_PATH = "storage/reports/week_trend"
+MERCHANT_PATH = "storage/reports/merchant_analysis"
+COUNTRY_PATH = "storage/reports/country_analysis"
 
 class FraudReportProcessor:
     def __init__(self):
@@ -42,7 +42,7 @@ class FraudReportProcessor:
     def plot_hourly_trend(self):         
         print("\n--- Hourly Fraud Analysis  ---")
 
-        df = self._load_file()
+        df = self._load_file(self.processed_path)
         if df is None:
             return
 
@@ -132,7 +132,7 @@ class FraudReportProcessor:
     def plot_weekly_trend(self):
         print("\n--- Weekly Fraud Analysis ---")
         
-        df = self._load_file()
+        df = self._load_file(self.processed_path)
         if df is None:
             return
 
@@ -334,7 +334,7 @@ class FraudReportProcessor:
 
         print(f"Report generated from {start_input} to {end_input}.")
 
-        file_path = f"{MERCHANT_PATH}merchant_{start_input}_{end_input}.png"
+        file_path = f"{MERCHANT_PATH}/merchant_{start_input}_{end_input}.png"
         plt.savefig(file_path, dpi=300) 
         plt.close(fig) 
         
@@ -421,7 +421,7 @@ class FraudReportProcessor:
         
         import os
         os.makedirs("reports", exist_ok=True)
-        file_path = f"{COUNTRY_PATH}country_analysis_{start_input}_{end_input}.png"
+        file_path = f"{COUNTRY_PATH}/country_analysis_{start_input}_{end_input}.png"
         plt.savefig(file_path, dpi=300) 
         plt.close(fig) 
         

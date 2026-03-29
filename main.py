@@ -3,6 +3,7 @@ import sys
 
 from ingestion.transaction_producer import TransactionProducer
 from ingestion.transaction_consumer import TransactionConsumer
+from storage.mongodb_repository import MongoDBRepository
 
 from tests.ingestion import IngestionTest
 from tests.stream import StreamTest
@@ -49,8 +50,7 @@ def analysis():
     AnalysisTest().menu()
 
 def mongodb_report():
-    from storage.mongodb_repository import MongoRepository
-    repo = MongoRepository(collection_name = "fraud_analysis")
+    repo = MongoDBRepository(collection_name = "fraud_analysis")
     view = ReportView(repo)
     view.display_menu_loop()
 
