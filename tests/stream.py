@@ -7,6 +7,7 @@ from processing.shared_processor import SharedProcessor
 from utils.hdfs_utils import hdfs_manager
 
 from storage.mongodb_repository import MongoDBRepository
+from processing.neo4j_writer import Neo4jWriter
 
 KAFKA_BOOTSTRAP = "localhost:9092"
 TOPICS = "usa-transactions,singapore-transactions,legit-transactions,fraud-transactions"
@@ -14,7 +15,11 @@ HADOOP_OUTPUT = "curated/transactions"
 INVALID_DF_HADOOP_OUTPUT = "curated/invalid_transactions"
 CHECKPOINT_DIR = "checkpoints/curated/streaming_job"
 INVALID_CHECKPOINT = "checkpoints/curated/invalid_transactions"
-DISPLAY_CHECKPOINT = "checkpoints/curated/display_job"
+NEO4J_CHECKPOINT = "checkpoints/curated/neo4j_job"
+
+NEO4J_URI = "neo4j+s://84d82a39.databases.neo4j.io"
+NEO4J_USER = "84d82a39"
+NEO4J_PASSWORD = "oDLcMOW4HL-7-EM1hKo0xil_qWKuQO0J9Vs3UHK7juI"
 
 class StreamTest:
     def __init__(self):
@@ -29,6 +34,9 @@ class StreamTest:
     
     def start_streaming_process(self):
         print("Starting stream processing. Press Ctrl+C to stop.")
+
+        neo4j_writer = Neo4jWriter(NEO4J_URI, NEO4J_USER, NEO4J_PASSWORD)
+
         try:
             raw_stream = self.processor.read_from_kafka(TOPICS)
             parsed_and_flattened_df = self.processor.parse_and_flatten_stream_dataframe(raw_stream)
@@ -70,6 +78,12 @@ class StreamTest:
                 df = selected_df,
                 checkpoint_path = hdfs_manager.get_hdfs_url("checkpoints/mongo_atlas")
             )
+
+            neo4j_query = final_df.writeStream \
+                .foreachBatch(neo4j_writer) \
+                .option("checkpointLocation", hdfs_manager.get_hdfs_url(NEO4J_CHECKPOINT)) \
+                .outputMode("append") \
+                .start()
             
             display = self.processor.display_to_screen(
                 df=display_df, 
