@@ -6,21 +6,7 @@ logger = logging.getLogger(__name__)
 
 
 class Neo4jManager:
-    """
-    Manages a Neo4j Aura driver instance (singleton-style).
-    Usage:
-        neo4j_manager = Neo4jManager(uri, username, password)
-        driver = neo4j_manager.get_driver()
-        neo4j_manager.close()
-    """
-
     def __init__(self, uri: str, username: str, password: str):
-        """
-        Args:
-            uri:      Neo4j Aura connection URI  e.g. "neo4j+s://<id>.databases.neo4j.io"
-            username: typically "neo4j"
-            password: the password shown when you created the Aura instance
-        """
         self._driver = GraphDatabase.driver(uri, auth=(username, password))
         logger.info("Neo4j driver initialised.")
 

@@ -7,6 +7,7 @@ from processing.shared_processor import SharedProcessor
 from utils.hdfs_utils import hdfs_manager
 
 from storage.mongodb_repository import MongoDBRepository
+from storage.neo4j_repository import Neo4jRepository
 from processing.neo4j.neo4j_writer import Neo4jWriter
 
 KAFKA_BOOTSTRAP = "localhost:9092"
@@ -17,6 +18,8 @@ CHECKPOINT_DIR = "checkpoints/curated/streaming_job"
 INVALID_CHECKPOINT = "checkpoints/curated/invalid_transactions"
 DISPLAY_CHECKPOINT = "checkpoints/curated/display_job"
 
+MONGO_CHECKPOINT = "checkpoints/curated/mongo_atlas"
+
 NEO4J_CHECKPOINT = "checkpoints/curated/neo4j_job"
 NEO4J_URI = "neo4j+s://84d82a39.databases.neo4j.io"
 NEO4J_USER = "84d82a39"
@@ -26,6 +29,7 @@ class StreamStarter:
     def __init__(self):
         self.spark_manager = SparkManager()
         self.mongo_repo = MongoDBRepository(collection_name="fraud_analysis")
+        self.neo4j_repo = Neo4jRepository(NEO4J_URI, NEO4J_USER, NEO4J_PASSWORD)
         self.processor = TransactionStreamProcessor(
             spark_session=self.spark_manager.get_session(), 
             kafka_bootstrap_servers=KAFKA_BOOTSTRAP
@@ -54,38 +58,23 @@ class StreamStarter:
             
             display_df = self.processor.shrink_df_for_display(final_df)
 
-            
-            
             query = self.processor.write_to_hadoop(
                 save_format="parquet", 
                 df=final_df, 
                 output_path=hdfs_manager.get_hdfs_url(HADOOP_OUTPUT), 
                 checkpoint_path=hdfs_manager.get_hdfs_url(CHECKPOINT_DIR)
                 )
-
-
-            selected_df = final_df.select(
-                "transaction_id",
-                "customer_id",
-                "timestamp",
-                "merchant_category",
-                "amount_usd",
-                "is_fraud",
-                "merchant",
-                "country"
-                
-            )
+            
             
             mongo_query = self.mongo_repo.write_stream(
-                df = selected_df,
-                checkpoint_path = hdfs_manager.get_hdfs_url("checkpoints/mongo_atlas")
+                df = final_df,
+                checkpoint_path = hdfs_manager.get_hdfs_url(MONGO_CHECKPOINT)
             )
 
-            neo4j_query = final_df.writeStream \
-                .foreachBatch(neo4j_writer) \
-                .option("checkpointLocation", hdfs_manager.get_hdfs_url(NEO4J_CHECKPOINT)) \
-                .outputMode("append") \
-                .start()
+            neo4j_query = self.neo4j_repo.write_stream(
+                df=final_df,
+                checkpoint_path=hdfs_manager.get_hdfs_url(NEO4J_CHECKPOINT)
+            )
             
             display = self.processor.display_to_screen(
                 df=display_df, 

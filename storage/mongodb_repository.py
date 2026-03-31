@@ -1,10 +1,17 @@
-from utils.mongodb_utils import mongo_manager
 from pymongo import MongoClient
 
 class MongoDBRepository:
-    def __init__(self, collection_name="fraud_analysis"):
+    def __init__(self, mongo_uri="mongodb+srv://dbUser:abcd1234@cluster0.7vda6nt.mongodb.net/?appName=Cluster0", 
+                 db_name = "FTFS",collection_name="fraud_analysis"):
+            
             self.collection_name = collection_name
-            self.options = mongo_manager.get_spark_options(self.collection_name)
+            self.options = {
+                "spark.mongodb.connection.uri": mongo_uri,
+                "spark.mongodb.database": db_name,
+                "spark.mongodb.collection": collection_name,
+                "ssl": "true",              
+                "ssl.allowInsecure": "true" 
+            }
             
             self.uri = self.options.get("connection.uri")
             
@@ -26,9 +33,20 @@ class MongoDBRepository:
             except Exception as e:
                 print(f"DATABASE CONNECTION ERROR: {e}")
         
-    def write_stream(self,df,checkpoint_path):
+    def write_stream(self, df, checkpoint_path):
+        selected_df = df.select(
+            "transaction_id",
+            "customer_id",
+            "timestamp",
+            "merchant_category",
+            "amount_usd",
+            "is_fraud",
+            "merchant",
+            "country"
+        )
+
         return (
-            df.writeStream
+            selected_df.writeStream
             .format("mongodb")
             .queryName(f"write_to_{self.collection_name}")
             .option("checkpointLocation", checkpoint_path)

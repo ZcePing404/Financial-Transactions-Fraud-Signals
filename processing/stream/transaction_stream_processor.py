@@ -1,9 +1,6 @@
 from pyspark.sql.functions import from_json, current_timestamp, col, expr, when, broadcast, coalesce, lit
 from processing.transaction_schema import TransactionSchema
 from processing.shared_processor import SharedProcessor
-from utils.mongodb_utils import mongo_manager
-
-# from processing.shared_processor import exchange_rates_df
 
 class TransactionStreamProcessor:
     def __init__(self, spark_session, kafka_bootstrap_servers):
