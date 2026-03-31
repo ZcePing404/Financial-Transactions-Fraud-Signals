@@ -1,9 +1,9 @@
 import os
 
-from processing.fraud_report_processor import FraudReportProcessor
+from processing.batch.fraud_report_processor import FraudReportProcessor
 
 
-class AnalysisTest:
+class AnalysisStarter:
     def __init__(self):
         self.processor = FraudReportProcessor()
 

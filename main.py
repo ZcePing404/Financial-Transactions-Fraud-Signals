@@ -5,12 +5,11 @@ from ingestion.transaction_producer import TransactionProducer
 from ingestion.transaction_consumer import TransactionConsumer
 from storage.mongodb_repository import MongoDBRepository
 
-from tests.ingestion import IngestionTest
-from tests.stream import StreamTest
-from tests.batch import BatchTest
-from tests.analysis import AnalysisTest
-
-from tests.mongoquery import ReportView
+from ingestion.setup_starter import SetupStarter
+from processing.batch.batch_starter import BatchStarter
+from processing.batch.analysis_starter import AnalysisStarter
+from processing.stream.stream_starter import StreamStarter
+from processing.mongodb.mongo_report_starter import MongoReportStarter
 
 
 def producer():
@@ -41,23 +40,23 @@ def consumer(topic_name):
     ).start_streaming()
 
 def stream():
-    StreamTest().start_streaming_process()
+    StreamStarter().start_streaming_process()
 
 def batch():
-    BatchTest().start_batch_processing(day=1)
-    
+    BatchStarter().start_batch_processing(day=1)
+
 def analysis():
-    AnalysisTest().menu()
+    AnalysisStarter().menu()
 
 def mongodb_report():
     repo = MongoDBRepository(collection_name = "fraud_analysis")
-    view = ReportView(repo)
+    view = MongoReportStarter(repo)
     view.display_menu_loop()
 
 def setup():
-    IngestionTest().setup()
-    BatchTest().preprocess_historical_data()
-    BatchTest().start_batch_processing(day=7, loop=4)
+    SetupStarter().setup()
+    BatchStarter().preprocess_historical_data()
+    BatchStarter().start_batch_processing(day=7, loop=4)
 
 
 if __name__ == "__main__":

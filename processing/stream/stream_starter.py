@@ -1,13 +1,13 @@
 from tqdm import tqdm
 
 from utils.spark_utils import SparkManager
-from processing.transaction_stream_processor import TransactionStreamProcessor
+from processing.stream.transaction_stream_processor import TransactionStreamProcessor
 from processing.shared_processor import SharedProcessor
 
 from utils.hdfs_utils import hdfs_manager
 
 from storage.mongodb_repository import MongoDBRepository
-from processing.neo4j_writer import Neo4jWriter
+from processing.neo4j.neo4j_writer import Neo4jWriter
 
 KAFKA_BOOTSTRAP = "localhost:9092"
 TOPICS = "usa-transactions,singapore-transactions,legit-transactions,fraud-transactions"
@@ -15,13 +15,14 @@ HADOOP_OUTPUT = "curated/transactions"
 INVALID_DF_HADOOP_OUTPUT = "curated/invalid_transactions"
 CHECKPOINT_DIR = "checkpoints/curated/streaming_job"
 INVALID_CHECKPOINT = "checkpoints/curated/invalid_transactions"
-NEO4J_CHECKPOINT = "checkpoints/curated/neo4j_job"
+DISPLAY_CHECKPOINT = "checkpoints/curated/display_job"
 
+NEO4J_CHECKPOINT = "checkpoints/curated/neo4j_job"
 NEO4J_URI = "neo4j+s://84d82a39.databases.neo4j.io"
 NEO4J_USER = "84d82a39"
 NEO4J_PASSWORD = "oDLcMOW4HL-7-EM1hKo0xil_qWKuQO0J9Vs3UHK7juI"
 
-class StreamTest:
+class StreamStarter:
     def __init__(self):
         self.spark_manager = SparkManager()
         self.mongo_repo = MongoDBRepository(collection_name="fraud_analysis")
@@ -74,6 +75,7 @@ class StreamTest:
                 "country"
                 
             )
+            
             mongo_query = self.mongo_repo.write_stream(
                 df = selected_df,
                 checkpoint_path = hdfs_manager.get_hdfs_url("checkpoints/mongo_atlas")

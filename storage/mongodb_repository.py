@@ -27,7 +27,6 @@ class MongoDBRepository:
                 print(f"DATABASE CONNECTION ERROR: {e}")
         
     def write_stream(self,df,checkpoint_path):
-        print(f"DEBUG: Write to mongo with options : {self.options}")
         return (
             df.writeStream
             .format("mongodb")

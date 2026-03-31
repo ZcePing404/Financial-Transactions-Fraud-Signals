@@ -7,7 +7,7 @@ output_directory = "ingestion/dataset"
 hdfs_directory = "ingestion"
 chunk_size = 100000
 
-class IngestionTest:
+class SetupStarter:
     def __init__(self):
         if not os.path.exists(output_directory):
             os.makedirs(output_directory)

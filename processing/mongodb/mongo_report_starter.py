@@ -1,7 +1,7 @@
 import os
 from storage.mongodb_repository import MongoDBRepository
 
-class ReportView:
+class MongoReportStarter:
     def __init__(self, repo: MongoDBRepository):
         self.repo = repo
 
@@ -9,7 +9,6 @@ class ReportView:
         os.system('cls' if os.name == 'nt' else 'clear')
 
     def display_menu_loop(self):
-        """This is the main loop called by main.py"""
         while True:
             self.clear_screen()
             print("="*45)

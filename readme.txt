@@ -19,27 +19,45 @@ Financial Transactions Fraud Signals
 ├── main.py
 │
 ├── ingestion/
-│   ├── producer.py        
-│   ├── consumer.py        
-│   └── etc.py         
+│   ├── transaction_producer.py        
+│   ├── transaction_consumer.py        
+│   ├── setup_starter.py        
+│   └── transaction_dataset_loader.py         
 │
 ├── processing/
-│   ├── some_stream_processor.py                
-│   ├── some_batch_processor.py
-│   └── etc.py 
+│   ├── shared_processor.py 
+│   ├── transaction_schema.py        
+│   ├── exchange_rate.json   
+│   │
+│   ├── stream/
+│   │   ├── transaction_stream_processor.py                
+│   │   └── stream_starter.py                
+│   │
+│   ├── batch/
+│   │   ├── transaction_batch_processor.py                
+│   │   ├── batch_starter.py                
+│   │   ├── fraud_report_processor.py                
+│   │   └── analysis_starter.py                
+│   │
+│   ├── mongodb/               
+│   │   └── mongo_report_starter.py                
+│   │
+│   └── neo4j/               
+│      └── neo4j_report_starter.py                   
 │
 ├── storage/
 │   ├── mongodb_repository.py        
-│   ├── neo4j_repository.py       
-│   └── etc.py  
+│   └── neo4j_repository.py       
 │
 ├── utils/
-│   ├── some_file.py                
-│   └── another_file.py 
+│   ├── hdfs_utils.py                
+│   ├── spark_utils.py                
+│   ├── neo4j_utils.py                
+│   └── mongodb_utils.py 
 │
 └── tests/
-    ├── some_test.ipynb                
-    └── another_test.ipynb 
+    ├── stream_test.ipynb                
+    └── batch_test.ipynb 
 
 
     

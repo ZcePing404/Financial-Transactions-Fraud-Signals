@@ -7,14 +7,14 @@ from pyspark.sql.functions import from_json, col, max, min
 
 from utils.hdfs_utils import hdfs_manager
 from utils.spark_utils import SparkManager
-from processing.transaction_batch_processor import TransactionBatchProcessor
+from processing.batch.transaction_batch_processor import TransactionBatchProcessor
 from processing.shared_processor import SharedProcessor
 
 INGESTION_OUTPUT = "ingestion"
 CURATED_OUTPUT = "curated/transactions"
 INVALID_DF_CURATED_OUTPUT = "curated/invalid_transactions"
 
-class BatchTest:
+class BatchStarter:
     def __init__(self):
         self.processor = TransactionBatchProcessor(SparkManager(job_type="batch").get_session())
         self.exchange_rate = SharedProcessor.get_exchange_rate()
