@@ -8,7 +8,6 @@ from utils.hdfs_utils import hdfs_manager
 
 from storage.mongodb_repository import MongoDBRepository
 from storage.neo4j_repository import Neo4jRepository
-from processing.neo4j.neo4j_writer import Neo4jWriter
 
 KAFKA_BOOTSTRAP = "localhost:9092"
 TOPICS = "usa-transactions,singapore-transactions,legit-transactions,fraud-transactions"
@@ -39,8 +38,6 @@ class StreamStarter:
     
     def start_streaming_process(self):
         print("Starting stream processing. Press Ctrl+C to stop.")
-
-        neo4j_writer = Neo4jWriter(NEO4J_URI, NEO4J_USER, NEO4J_PASSWORD)
 
         try:
             raw_stream = self.processor.read_from_kafka(TOPICS)
