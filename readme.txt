@@ -43,7 +43,7 @@ Financial Transactions Fraud Signals
 │   │   └── mongo_report_starter.py                
 │   │
 │   └── neo4j/               
-│      └── neo4j_report_starter.py                   
+│       └── neo4j_report_starter.py                   
 │
 ├── storage/
 │   ├── mongodb_repository.py        
@@ -51,9 +51,7 @@ Financial Transactions Fraud Signals
 │
 ├── utils/
 │   ├── hdfs_utils.py                
-│   ├── spark_utils.py                
-│   ├── neo4j_utils.py                
-│   └── mongodb_utils.py 
+│   └── spark_utils.py                
 │
 └── tests/
     ├── stream_test.ipynb                
