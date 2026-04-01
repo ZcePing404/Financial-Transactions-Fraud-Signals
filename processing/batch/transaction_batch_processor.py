@@ -5,7 +5,6 @@ from pyspark.sql.window import Window
 
 from processing.shared_processor import SharedProcessor
 from processing.transaction_schema import TransactionSchema
-from utils.hdfs_utils import hdfs_manager
 from utils.config.hdfs_config import *
 
 class TransactionBatchProcessor:

@@ -4,8 +4,6 @@ from utils.spark_utils import SparkManager
 from processing.stream.transaction_stream_processor import TransactionStreamProcessor
 from processing.shared_processor import SharedProcessor
 
-from utils.hdfs_utils import hdfs_manager
-
 from storage.mongodb_repository import MongoDBRepository
 from storage.neo4j_repository import Neo4jRepository
 from utils.config.hdfs_config import *

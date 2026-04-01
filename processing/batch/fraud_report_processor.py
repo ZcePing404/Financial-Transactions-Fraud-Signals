@@ -5,7 +5,6 @@ import matplotlib.pyplot as plt
 from pyspark.sql.functions import col, max, min, sum, avg, when, format_string, date_format, lit, rank, desc, row_number
 from pyspark.sql.window import Window
 
-from utils.hdfs_utils import hdfs_manager
 from utils.spark_utils import SparkManager
 from utils.config.hdfs_config import *
 from utils.config.report_config import *

@@ -3,9 +3,8 @@ import time
 from tqdm import tqdm
 from datetime import timedelta
 
-from pyspark.sql.functions import from_json, col, max, min
+from pyspark.sql.functions import col, max, min
 
-from utils.hdfs_utils import hdfs_manager
 from utils.spark_utils import SparkManager
 from processing.batch.transaction_batch_processor import TransactionBatchProcessor
 from processing.shared_processor import SharedProcessor
@@ -92,11 +91,12 @@ class BatchStarter:
             for index, f in enumerate(files_to_process):
 
                 parsed_and_flattened_df = self.processor.parse_and_flatten_batch_dataframe(
-                    json_file_path=hdfs_manager.get_hdfs_url(f"{INGESTION_PATH}/{f}")
+                    json_file_path=f"{INGESTION_PATH}/{f}"
                 )
 
                 transformed_df = SharedProcessor.transform_dataframe(parsed_and_flattened_df, self.exchange_rate)
-                valid_df, invalid_df = SharedProcessor.check_dataframe_validity(transformed_df)
+                final_df = SharedProcessor.data_enrich(transformed_df)
+                valid_df, invalid_df = SharedProcessor.check_dataframe_validity(final_df)
 
                 write_mode = "overwrite" if index == 0 else "append"
 

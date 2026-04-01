@@ -18,9 +18,5 @@ class HDFSClientManager:
             self.client.makedirs(hdfs_directory)
             
         return self.client
-
-    def get_hdfs_url(self, output_dir):
-        user_dir = os.path.join(self.hdfs_base_url, self.hdfs_user)
-        return os.path.join(user_dir, output_dir)
     
 hdfs_manager = HDFSClientManager()

@@ -1,5 +1,7 @@
 from utils.spark_utils import SparkManager
-from pyspark.sql.functions import from_json, current_timestamp, col, expr, when, broadcast, coalesce, lit
+from pyspark.sql.functions import from_json, date_format, to_date, hour, col, expr, when, broadcast, coalesce, lit
+
+from utils.config.local_config import EXCHANGE_RATE_FILE
 
 class SharedProcessor:
 
@@ -7,7 +9,7 @@ class SharedProcessor:
     def get_exchange_rate():
         rates_df = SparkManager().get_session().read \
             .option("multiLine", "true") \
-            .json("file:///home/student/Financial-Transactions-Fraud-Signals/processing/exchange_rate.json") \
+            .json(EXCHANGE_RATE_FILE) \
             .cache()
 
         return broadcast(rates_df)
@@ -83,6 +85,16 @@ class SharedProcessor:
         
         return final_df.withColumn("last_processed_time", expr("current_timestamp()"))
     
+    @staticmethod
+    def data_enrich(df):
+        enriched_df = df \
+            .withColumn("transaction_date", to_date(col("timestamp"))) \
+            .withColumn("transaction_hour", hour(col("timestamp"))) \
+            .withColumn("day_of_week", date_format(col("timestamp"), "EEEE")) \
+            .withColumn("weekend_transaction", when(col("day_of_week").isin(["Saturday", "Sunday"]), True).otherwise(False)) \
+            .withColumn("is_night_time", when((col("transaction_hour") >= 0) & (col("transaction_hour") <= 5), True).otherwise(False))
+            
+        return enriched_df
 
     @staticmethod
     def parse_and_flatten(df, full_schema, velocity_schema):
