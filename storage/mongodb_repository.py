@@ -1,9 +1,8 @@
 from pymongo import MongoClient
+from utils.config.mongdb_config import *
 
 class MongoDBRepository:
-    def __init__(self, mongo_uri="mongodb+srv://dbUser:abcd1234@cluster0.7vda6nt.mongodb.net/?appName=Cluster0", 
-                 db_name = "FTFS",collection_name="fraud_analysis"):
-            
+    def __init__(self, mongo_uri=MONGODB_URI, db_name=MONGODB_DATABASE, collection_name=MONGODB_COLLECTION):
             self.collection_name = collection_name
             self.options = {
                 "spark.mongodb.connection.uri": mongo_uri,
@@ -16,10 +15,9 @@ class MongoDBRepository:
             self.uri = self.options.get("connection.uri")
             
             if not self.uri:
-                print("WARNING: URI not found in options. Using fallback Atlas string.")
-                self.uri = "mongodb+srv://dbUser:abcd1234@cluster0.7vda6nt.mongodb.net/?appName=Cluster0"
+                self.uri = MONGODB_URI
             
-            self.database_name = "FTFS"
+            self.database_name = db_name
             
             try:
                 self.client = MongoClient(

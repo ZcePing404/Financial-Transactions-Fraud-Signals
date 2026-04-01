@@ -11,21 +11,19 @@ from processing.batch.analysis_starter import AnalysisStarter
 from processing.stream.stream_starter import StreamStarter
 from processing.mongodb.mongo_report_starter import MongoReportStarter
 
+from utils.config.hdfs_config import *
+from utils.config.local_config import *
+from utils.config.kafka_config import *
 
 def producer():
     TransactionProducer(
-        bootstrap_servers="localhost:9092",
-        file_path=os.path.join(os.path.dirname(__file__), "ingestion/dataset/transactions.json"),
+        bootstrap_servers=KAFKA_BOOTSTRAP,
+        file_path=os.path.join(os.path.dirname(__file__), INGESTION_DEMO_PATH),
         delay_seconds=0.001
     ).start_streaming()
 
 def consumer(topic_name):
-    topic_mapping = {
-        "usa": "usa-transactions",
-        "sg": "singapore-transactions",
-        "legit": "legit-transactions",
-        "fraud": "fraud-transactions"
-    }
+    topic_mapping = TOPICS_DICT
     
     selected_topic = topic_mapping.get(topic_name)
     if not selected_topic:
@@ -33,9 +31,9 @@ def consumer(topic_name):
         return
 
     TransactionConsumer(
-        bootstrap_servers="localhost:9092",
+        bootstrap_servers=KAFKA_BOOTSTRAP,
         topic_name=selected_topic,
-        hdfs_directory="ingestion",
+        hdfs_directory=INGESTION_PATH,
         hdfs_filename=f"{topic_name}_data.json"
     ).start_streaming()
 

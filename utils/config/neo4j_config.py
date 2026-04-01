@@ -1,0 +1,3 @@
+NEO4J_URI = "neo4j+s://84d82a39.databases.neo4j.io"
+NEO4J_USER = "84d82a39"
+NEO4J_PASSWORD = "oDLcMOW4HL-7-EM1hKo0xil_qWKuQO0J9Vs3UHK7juI"

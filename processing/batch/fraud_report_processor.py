@@ -7,18 +7,12 @@ from pyspark.sql.window import Window
 
 from utils.hdfs_utils import hdfs_manager
 from utils.spark_utils import SparkManager
-
-HOUR_TREND_PATH = "storage/reports/hour_trend"
-WEEK_TREND_PATH = "storage/reports/week_trend"
-MERCHANT_PATH = "storage/reports/merchant_analysis"
-COUNTRY_PATH = "storage/reports/country_analysis"
+from utils.config.hdfs_config import *
+from utils.config.report_config import *
 
 class FraudReportProcessor:
     def __init__(self):
         self.spark = SparkManager(job_type="batch").get_session()
-        self.processed_path = hdfs_manager.get_hdfs_url("processed") + "/transactions/*.parquet"
-        self.country_summary_path = hdfs_manager.get_hdfs_url("processed") + "/country_summary/*.parquet"
-        self.merchant_summary_path = hdfs_manager.get_hdfs_url("processed") + "/merchant_summary/*.parquet"
     
     def _load_file(self, file_path):
         try:
@@ -42,7 +36,7 @@ class FraudReportProcessor:
     def plot_hourly_trend(self):         
         print("\n--- Hourly Fraud Analysis  ---")
 
-        df = self._load_file(self.processed_path)
+        df = self._load_file(PROCESSED_TRANSACTION_PATH)
         if df is None:
             return
 
@@ -132,7 +126,7 @@ class FraudReportProcessor:
     def plot_weekly_trend(self):
         print("\n--- Weekly Fraud Analysis ---")
         
-        df = self._load_file(self.processed_path)
+        df = self._load_file(PROCESSED_TRANSACTION_PATH)
         if df is None:
             return
 
@@ -231,7 +225,7 @@ class FraudReportProcessor:
     def plot_merchant_analysis(self):        
         print("\n--- Merchant Category Fraud Analysis ---")
 
-        df = self._load_file(self.merchant_summary_path)
+        df = self._load_file(PROCESSED_MERCHANT_PATH)
         if df is None:
             return
 
@@ -345,7 +339,7 @@ class FraudReportProcessor:
     def plot_country_fraud_analysis(self):        
         print("\n--- Country Fraud Analysis ---")
 
-        df = self._load_file(self.country_summary_path)
+        df = self._load_file(PROCESSED_COUNTRY_PATH)
         if df is None:
             return
 

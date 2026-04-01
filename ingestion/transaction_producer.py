@@ -1,6 +1,7 @@
 import json
 import time
 from kafka import KafkaProducer
+from utils.config.kafka_config import *
 
 class TransactionProducer:
     def __init__(self, bootstrap_servers, file_path, delay_seconds):
@@ -9,12 +10,7 @@ class TransactionProducer:
         self.delay_seconds = delay_seconds
         self.producer = self._create_producer()
         self.sent_count = 0
-        self.topics = {
-                "usa": "usa-transactions",
-                "singapore": "singapore-transactions",
-                "legit": "legit-transactions",
-                "fraud": "fraud-transactions"
-        }
+        self.topics = TOPICS_DICT
 
     def _create_producer(self):
         return KafkaProducer(

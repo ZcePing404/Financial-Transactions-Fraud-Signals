@@ -1,4 +1,4 @@
-from pyspark.sql.functions import from_json, current_timestamp, col, expr, when, broadcast, coalesce, lit
+from pyspark.sql.functions import from_json, current_timestamp, col, expr, when, broadcast, coalesce, lit, date_format, to_date, hour
 from processing.transaction_schema import TransactionSchema
 from processing.shared_processor import SharedProcessor
 
@@ -21,6 +21,16 @@ class TransactionStreamProcessor:
     def parse_and_flatten_stream_dataframe(self, kafka_df):
         string_df = kafka_df.withColumn("value", expr("cast(value as string)"))
         return SharedProcessor.parse_and_flatten(string_df, self.full_schema, self.velocity_schema)
+    
+    def data_enrich(self, df):
+        enriched_df = df \
+            .withColumn("transaction_date", to_date(col("timestamp"))) \
+            .withColumn("transaction_hour", hour(col("timestamp"))) \
+            .withColumn("day_of_week", date_format(col("timestamp"), "EEEE")) \
+            .withColumn("weekend_transaction", when(col("day_of_week").isin(["Saturday", "Sunday"]), True).otherwise(False)) \
+            .withColumn("is_night_time", when((col("transaction_hour") >= 0) & (col("transaction_hour") <= 5), True).otherwise(False))
+            
+        return enriched_df
  
     def shrink_df_for_display(self, transformed_df):
         columns_to_display = ["transaction_id", "customer_id", "card_number", "merchant", "amount", "currency", "country", "high_risk_merchant", "is_fraud"]
@@ -34,7 +44,6 @@ class TransactionStreamProcessor:
             .option("checkpointLocation", checkpoint_path) \
             .outputMode("append") \
             .start()
-
 
     def display_to_screen(self, df, checkpoint_path):
         return df.writeStream \

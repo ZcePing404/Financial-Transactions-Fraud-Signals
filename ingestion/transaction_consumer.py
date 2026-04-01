@@ -50,7 +50,6 @@ class TransactionConsumer:
                 transaction = message.value
                 buffer.append(json.dumps(transaction))
 
-                # If we hit the batch limit, store and clear
                 if len(buffer) >= self.batch_size:
                     self._store_to_hdfs(buffer)
         except KeyboardInterrupt:

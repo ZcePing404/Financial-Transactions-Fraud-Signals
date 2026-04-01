@@ -1,8 +1,10 @@
 import os
 from hdfs import InsecureClient
 
+from utils.config.hdfs_config import *
+
 class HDFSClientManager:
-    def __init__(self, webHDFS_url="http://localhost:9870", hdfs_base_url="hdfs://localhost:9000/user/", hdfs_user="student"):
+    def __init__(self, webHDFS_url=HDFS_WEB_URL, hdfs_base_url=HDFS_BASE_URL, hdfs_user=HDFS_USER):
         self.webHDFS_url = webHDFS_url
         self.hdfs_base_url = hdfs_base_url
         self.hdfs_user = hdfs_user

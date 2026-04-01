@@ -162,26 +162,32 @@ Financial Transactions Fraud Signals
 
 3.4 Run the demo:
     Inside the (assignment-venv) student@PC25:~/Financial-Transactions-Fraud-Signals $
+    It is recommended to create a PowerShell for each part.
 
     3.4.1 Ingestion Part
         Run Consumer with provided topics:
-        Powershell 1 >> Run command: python main.py consumer usa/sg/fraud/legit
+        Run command: python main.py consumer usa/sg/fraud/legit
 
         Run Producer:
-        Powershell 2 >> Run command: python main.py producer
+        Run command: python main.py producer
 
     3.4.2 Stream Processing Part
         When the producer is running:
-        Powershell 3 >> Run command: python main.py stream
-        Ps. The screen will display all the received data stream.
+        Run command: python main.py stream
+        Ps. The screen will display the received data stream.
 
     3.4.3 Batch Processing Part
         When the stream processing is running:
-        Powershell 4 >> Run command: python main.py batch
+        Run command: python main.py batch
         Ps. The screen will display the received data intermittently.
 
         To view the report:
-        Powershell 5 >> Run command: python main.py analysis
+        Run command: python main.py analysis
+
+    3.4.4 Serving Layer Part
+        When the stream processing is running:
+        Run command: python main.py mongodb
+        Run command: python main.py neo4j
 
 3.5 Stop Service
     In hduser@PC25:~$

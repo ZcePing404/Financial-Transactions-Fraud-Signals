@@ -5,14 +5,7 @@ import kagglehub
 import pandas as pd
 from tqdm import tqdm
 from utils.hdfs_utils import hdfs_manager
-
-files_to_upload = [
-    "transactions.json",
-    "usa_data.json",
-    "sg_data.json",
-    "legit_data.json",
-    "fraud_data.json"
-]
+from utils.config.local_config import *
 
 class TransactionDatasetLoader:
     def __init__(self, dataset_handle, input_filename, output_directory, hdfs_directory, chunk_size):
@@ -37,7 +30,7 @@ class TransactionDatasetLoader:
         split_point = total_rows - records_to_extract
         current_row = 0
 
-        for f in files_to_upload:
+        for f in FILES_TO_UPLOAD:
             if os.path.exists(f"{output_dir}/{f}"):
                 os.remove(f"{output_dir}/{f}")
 
@@ -71,17 +64,17 @@ class TransactionDatasetLoader:
         legit_df = df[df['is_fraud'].isin([False, 0, "0", "false", "False"])]
         fraud_df = df[df['is_fraud'].isin([True, 1, "1", "true", "True"])]
         
-        if not usd_df.empty: usd_df.to_json(f"{output_dir}/{files_to_upload[1]}", orient="records", lines=True, mode='a')
-        if not sg_df.empty: sg_df.to_json(f"{output_dir}/{files_to_upload[2]}", orient="records", lines=True, mode='a')
-        if not legit_df.empty: legit_df.to_json(f"{output_dir}/{files_to_upload[3]}", orient="records", lines=True, mode='a')
-        if not fraud_df.empty: fraud_df.to_json(f"{output_dir}/{files_to_upload[4]}", orient="records", lines=True, mode='a')
+        if not usd_df.empty: usd_df.to_json(f"{output_dir}/{FILES_TO_UPLOAD[1]}", orient="records", lines=True, mode='a')
+        if not sg_df.empty: sg_df.to_json(f"{output_dir}/{FILES_TO_UPLOAD[2]}", orient="records", lines=True, mode='a')
+        if not legit_df.empty: legit_df.to_json(f"{output_dir}/{FILES_TO_UPLOAD[3]}", orient="records", lines=True, mode='a')
+        if not fraud_df.empty: fraud_df.to_json(f"{output_dir}/{FILES_TO_UPLOAD[4]}", orient="records", lines=True, mode='a')
 
 
     def save_to_hdfs(self, output_dir):
         try:
             client = hdfs_manager.get_or_create_client(self.hdfs_directory)
 
-            for file_name in files_to_upload:
+            for file_name in FILES_TO_UPLOAD:
                 if file_name == "transactions.json":
                     print("Skipping transactions.json because it will be ingested via Kafka")
                     continue

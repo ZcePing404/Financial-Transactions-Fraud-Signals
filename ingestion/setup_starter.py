@@ -1,22 +1,20 @@
 from ingestion.transaction_dataset_loader import TransactionDatasetLoader
 import os
+from utils.config.hdfs_config import *
+from utils.config.local_config import *
 
-dataset_handle = "ismetsemedov/transactions"
-input_filename = "synthetic_fraud_data.csv"
-output_directory = "ingestion/dataset"
-hdfs_directory = "ingestion"
 chunk_size = 100000
 
 class SetupStarter:
     def __init__(self):
-        if not os.path.exists(output_directory):
-            os.makedirs(output_directory)
-            
+        if not os.path.exists(OUTPUT_PATH):
+            os.makedirs(OUTPUT_PATH)
+
         self.dataset_loader = TransactionDatasetLoader(
-            dataset_handle, 
-            input_filename, 
-            output_directory, 
-            hdfs_directory,
+            KAGGLE_PATH, 
+            INPUT_FILE, 
+            OUTPUT_PATH, 
+            INGESTION_PATH,
             chunk_size
         )
     
@@ -26,9 +24,9 @@ class SetupStarter:
         print(f"File found at: {csv_path}")
         
         print("Converting CSV to JSON and splitting demo data...")
-        total_processed = self.dataset_loader.save_file(csv_path, output_directory)
+        total_processed = self.dataset_loader.save_file(csv_path, OUTPUT_PATH)
         print(f"Total processed: {total_processed}")
         print("JSON files successfully created in ingestion/dataset.")
 
         print(f"Finished.")
-        self.dataset_loader.save_to_hdfs(output_directory)
+        self.dataset_loader.save_to_hdfs(OUTPUT_PATH)

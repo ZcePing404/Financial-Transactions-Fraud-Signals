@@ -8,21 +8,10 @@ from utils.hdfs_utils import hdfs_manager
 
 from storage.mongodb_repository import MongoDBRepository
 from storage.neo4j_repository import Neo4jRepository
+from utils.config.hdfs_config import *
+from utils.config.neo4j_config import *
+from utils.config.kafka_config import *
 
-KAFKA_BOOTSTRAP = "localhost:9092"
-TOPICS = "usa-transactions,singapore-transactions,legit-transactions,fraud-transactions"
-HADOOP_OUTPUT = "curated/transactions"
-INVALID_DF_HADOOP_OUTPUT = "curated/invalid_transactions"
-CHECKPOINT_DIR = "checkpoints/curated/streaming_job"
-INVALID_CHECKPOINT = "checkpoints/curated/invalid_transactions"
-DISPLAY_CHECKPOINT = "checkpoints/curated/display_job"
-
-MONGO_CHECKPOINT = "checkpoints/curated/mongo_atlas"
-
-NEO4J_CHECKPOINT = "checkpoints/curated/neo4j_job"
-NEO4J_URI = "neo4j+s://84d82a39.databases.neo4j.io"
-NEO4J_USER = "84d82a39"
-NEO4J_PASSWORD = "oDLcMOW4HL-7-EM1hKo0xil_qWKuQO0J9Vs3UHK7juI"
 
 class StreamStarter:
     def __init__(self):
@@ -47,35 +36,36 @@ class StreamStarter:
             save_invalid_df = self.processor.write_to_hadoop(
                 save_format="json", 
                 df=invalid_df, 
-                output_path=hdfs_manager.get_hdfs_url(INVALID_DF_HADOOP_OUTPUT), 
-                checkpoint_path=hdfs_manager.get_hdfs_url(INVALID_CHECKPOINT)
+                output_path=CURATED_INVALID_PATH, 
+                checkpoint_path=CURATED_INVALID_CHECKPOINT
                 )
 
-            final_df = SharedProcessor.transform_dataframe(valid_df, self.exchange_rate)
+            transformed_df = SharedProcessor.transform_dataframe(valid_df, self.exchange_rate)
+            final_df = self.processor.data_enrich(transformed_df)
             
             display_df = self.processor.shrink_df_for_display(final_df)
 
             query = self.processor.write_to_hadoop(
                 save_format="parquet", 
                 df=final_df, 
-                output_path=hdfs_manager.get_hdfs_url(HADOOP_OUTPUT), 
-                checkpoint_path=hdfs_manager.get_hdfs_url(CHECKPOINT_DIR)
+                output_path=CURATED_TRANSACTION_PATH, 
+                checkpoint_path=CURATED_CHECKPOINT_PATH
                 )
             
             
             mongo_query = self.mongo_repo.write_stream(
                 df = final_df,
-                checkpoint_path = hdfs_manager.get_hdfs_url(MONGO_CHECKPOINT)
+                checkpoint_path = MONGO_CHECKPOINT
             )
 
             neo4j_query = self.neo4j_repo.write_stream(
                 df=final_df,
-                checkpoint_path=hdfs_manager.get_hdfs_url(NEO4J_CHECKPOINT)
+                checkpoint_path=NEO4J_CHECKPOINT
             )
             
             display = self.processor.display_to_screen(
                 df=display_df, 
-                checkpoint_path=hdfs_manager.get_hdfs_url(DISPLAY_CHECKPOINT)
+                checkpoint_path=DISPLAY_CHECKPOINT
                 )
             
             self.spark_manager.get_session().streams.awaitAnyTermination()

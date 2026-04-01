@@ -9,18 +9,12 @@ from utils.hdfs_utils import hdfs_manager
 from utils.spark_utils import SparkManager
 from processing.batch.transaction_batch_processor import TransactionBatchProcessor
 from processing.shared_processor import SharedProcessor
-
-INGESTION_OUTPUT = "ingestion"
-CURATED_OUTPUT = "curated/transactions"
-INVALID_DF_CURATED_OUTPUT = "curated/invalid_transactions"
+from utils.config.hdfs_config import *
 
 class BatchStarter:
     def __init__(self):
         self.processor = TransactionBatchProcessor(SparkManager(job_type="batch").get_session())
         self.exchange_rate = SharedProcessor.get_exchange_rate()
-        self.FILE_NAME = "transactions"
-        self.COUNTRY_FILE_NAME = "country_summary"
-        self.MERCHANT_FILE_NAME = "merchant_summary"
 
     def start_batch_processing(self, day=1, loop=0):
         print("Starting batch processing. Press Ctrl+C to stop.")
@@ -43,13 +37,13 @@ class BatchStarter:
 
     
     def _batch_process(self, day):            
-        print(f"\nReading {self.FILE_NAME}...")
-        raw_df = self.processor.load_curated_data(self.FILE_NAME)
+        print(f"\nReading transaction data...")
+        raw_df = self.processor.load_curated_data()
         if raw_df is None:
-            print(f"{self.FILE_NAME} is empty.")
+            print(f"Transaction data is empty.")
             return
 
-        last_run_time = self.processor.get_last_watermark(self.FILE_NAME)
+        last_run_time = self.processor.get_last_watermark()
         if last_run_time is None:
             min_time_row = raw_df.select(min(col("timestamp").cast("timestamp")).alias("min_time")).collect()
             last_run_time = min_time_row[0]["min_time"]
@@ -73,16 +67,15 @@ class BatchStarter:
             print(f"Processing from day {start_of_day} to {end_of_day}... Found {new_row_count} new records.")
             
             if new_row_count > 0:
-                enriched_df = self.processor.data_enrich(new_data_df)
-                processed_df = self.processor.data_aggregate(enriched_df)
+                processed_df = self.processor.data_aggregate(new_data_df)
 
                 country_summary, merchant_summary = self.processor.analysis_aggregate(processed_df)
 
-                self.processor.save_processed_data(processed_df, self.FILE_NAME)
-                self.processor.save_processed_data(country_summary, self.COUNTRY_FILE_NAME)
-                self.processor.save_processed_data(merchant_summary, self.MERCHANT_FILE_NAME)
+                self.processor.save_processed_data(processed_df, PROCESSED_TRANSACTION_PATH)
+                self.processor.save_processed_data(country_summary, PROCESSED_COUNTRY_PATH)
+                self.processor.save_processed_data(merchant_summary, PROCESSED_MERCHANT_PATH)
 
-            self.processor.save_watermark(self.FILE_NAME, end_of_day + timedelta(microseconds=1))
+            self.processor.save_watermark(PROCESSED_CHECKPOINT_PATH, end_of_day + timedelta(microseconds=1))
         else:
             print(f"Skipped processing, data timestamp ({max_time}) not enough {day} day.")
         
@@ -92,14 +85,14 @@ class BatchStarter:
     def preprocess_historical_data(self):
         files_to_process = ["legit_data.json", "fraud_data.json"]
 
-        valid_output_path = hdfs_manager.get_hdfs_url(CURATED_OUTPUT)
-        invalid_output_path = hdfs_manager.get_hdfs_url(INVALID_DF_CURATED_OUTPUT)
+        valid_output_path = CURATED_TRANSACTION_PATH
+        invalid_output_path = CURATED_INVALID_PATH
 
         with tqdm(total=len(files_to_process), desc="Reading Historical Data...") as pbar:
             for index, f in enumerate(files_to_process):
 
                 parsed_and_flattened_df = self.processor.parse_and_flatten_batch_dataframe(
-                    json_file_path=hdfs_manager.get_hdfs_url(f"{INGESTION_OUTPUT}/{f}")
+                    json_file_path=hdfs_manager.get_hdfs_url(f"{INGESTION_PATH}/{f}")
                 )
 
                 transformed_df = SharedProcessor.transform_dataframe(parsed_and_flattened_df, self.exchange_rate)
