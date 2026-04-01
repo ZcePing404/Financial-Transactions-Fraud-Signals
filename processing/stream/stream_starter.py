@@ -10,13 +10,14 @@ from storage.mongodb_repository import MongoDBRepository
 from storage.neo4j_repository import Neo4jRepository
 from utils.config.hdfs_config import *
 from utils.config.neo4j_config import *
+from utils.config.mongdb_config import *
 from utils.config.kafka_config import *
 
 
 class StreamStarter:
     def __init__(self):
         self.spark_manager = SparkManager()
-        self.mongo_repo = MongoDBRepository(collection_name="fraud_analysis")
+        self.mongo_repo = MongoDBRepository(MONGODB_URI, MONGODB_DATABASE, MONGODB_COLLECTION)
         self.neo4j_repo = Neo4jRepository(NEO4J_URI, NEO4J_USER, NEO4J_PASSWORD)
         self.processor = TransactionStreamProcessor(
             spark_session=self.spark_manager.get_session(), 
