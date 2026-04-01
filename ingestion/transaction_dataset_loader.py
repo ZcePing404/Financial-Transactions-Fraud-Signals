@@ -8,10 +8,9 @@ from utils.hdfs_utils import hdfs_manager
 from utils.config.local_config import *
 
 class TransactionDatasetLoader:
-    def __init__(self, dataset_handle, input_filename, output_directory, hdfs_directory, chunk_size):
+    def __init__(self, dataset_handle, input_filename, hdfs_directory, chunk_size):
         self.dataset_handle = dataset_handle
         self.input_filename = input_filename
-        self.output_directory = output_directory
         self.hdfs_directory = hdfs_directory
         self.chunk_size = chunk_size
 

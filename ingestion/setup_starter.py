@@ -7,15 +7,14 @@ chunk_size = 100000
 
 class SetupStarter:
     def __init__(self):
-        if not os.path.exists(OUTPUT_PATH):
-            os.makedirs(OUTPUT_PATH)
+        if not os.path.exists(DATASET_PATH):
+            os.makedirs(DATASET_PATH)
 
         self.dataset_loader = TransactionDatasetLoader(
-            KAGGLE_PATH, 
-            INPUT_FILE, 
-            OUTPUT_PATH, 
-            INGESTION_PATH,
-            chunk_size
+            dataset_handle=KAGGLE_PATH, 
+            input_filename=KAGGLE_DATASET_FILE, 
+            hdfs_directory=HDFS_INGESTION_PATH,
+            chunk_size=chunk_size
         )
     
     def setup(self):
@@ -24,9 +23,9 @@ class SetupStarter:
         print(f"File found at: {csv_path}")
         
         print("Converting CSV to JSON and splitting demo data...")
-        total_processed = self.dataset_loader.save_file(csv_path, OUTPUT_PATH)
+        total_processed = self.dataset_loader.save_file(csv_path, DATASET_PATH)
         print(f"Total processed: {total_processed}")
         print("JSON files successfully created in ingestion/dataset.")
 
         print(f"Finished.")
-        self.dataset_loader.save_to_hdfs(OUTPUT_PATH)
+        self.dataset_loader.save_to_hdfs(HDFS_INGESTION_PATH)

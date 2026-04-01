@@ -18,7 +18,7 @@ from utils.config.kafka_config import *
 def producer():
     TransactionProducer(
         bootstrap_servers=KAFKA_BOOTSTRAP,
-        file_path=os.path.join(os.path.dirname(__file__), INGESTION_DEMO_PATH),
+        file_path=DEMO_TRANSACTION_PATH,
         delay_seconds=0.001
     ).start_streaming()
 
@@ -33,7 +33,7 @@ def consumer(topic_name):
     TransactionConsumer(
         bootstrap_servers=KAFKA_BOOTSTRAP,
         topic_name=selected_topic,
-        hdfs_directory=INGESTION_PATH,
+        hdfs_directory=HDFS_INGESTION_PATH,
         hdfs_filename=f"{topic_name}_data.json"
     ).start_streaming()
 

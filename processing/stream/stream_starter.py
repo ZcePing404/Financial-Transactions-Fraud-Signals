@@ -40,7 +40,7 @@ class StreamStarter:
                 )
 
             transformed_df = SharedProcessor.transform_dataframe(valid_df, self.exchange_rate)
-            final_df = self.processor.data_enrich(transformed_df)
+            final_df = SharedProcessor.data_enrich(transformed_df)
             
             display_df = self.processor.shrink_df_for_display(final_df)
 
@@ -50,8 +50,7 @@ class StreamStarter:
                 output_path=CURATED_TRANSACTION_PATH, 
                 checkpoint_path=CURATED_CHECKPOINT_PATH
                 )
-            
-            
+
             mongo_query = self.mongo_repo.write_stream(
                 df = final_df,
                 checkpoint_path = MONGO_CHECKPOINT

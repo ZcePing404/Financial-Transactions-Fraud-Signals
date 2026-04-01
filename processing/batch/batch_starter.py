@@ -9,6 +9,7 @@ from utils.spark_utils import SparkManager
 from processing.batch.transaction_batch_processor import TransactionBatchProcessor
 from processing.shared_processor import SharedProcessor
 from utils.config.hdfs_config import *
+from utils.config.local_config import *
 
 class BatchStarter:
     def __init__(self):
@@ -84,14 +85,11 @@ class BatchStarter:
     def preprocess_historical_data(self):
         files_to_process = ["legit_data.json", "fraud_data.json"]
 
-        valid_output_path = CURATED_TRANSACTION_PATH
-        invalid_output_path = CURATED_INVALID_PATH
-
         with tqdm(total=len(files_to_process), desc="Reading Historical Data...") as pbar:
             for index, f in enumerate(files_to_process):
 
                 parsed_and_flattened_df = self.processor.parse_and_flatten_batch_dataframe(
-                    json_file_path=f"{INGESTION_PATH}/{f}"
+                    json_file_path=f"{LOCAL_DATASET_PATH}/{f}"
                 )
 
                 transformed_df = SharedProcessor.transform_dataframe(parsed_and_flattened_df, self.exchange_rate)
@@ -103,11 +101,11 @@ class BatchStarter:
                 print(f"Writing {f} to curated folder...")
                 valid_df.write \
                     .mode(write_mode) \
-                    .parquet(valid_output_path)
+                    .parquet(CURATED_TRANSACTION_PATH)
 
                 invalid_df.write \
                     .mode(write_mode) \
-                    .parquet(invalid_output_path)
+                    .parquet(CURATED_INVALID_PATH)
                 
                 parsed_and_flattened_df.unpersist()
                 pbar.update(1)
