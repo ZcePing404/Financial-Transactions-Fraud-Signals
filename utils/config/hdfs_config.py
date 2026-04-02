@@ -2,7 +2,7 @@ HDFS_WEB_URL = "http://localhost:9870"
 HDFS_BASE_URL = "hdfs://localhost:9000/user/"
 HDFS_USER = "student"
 
-HDFS_INGESTION_PATH = f"{HDFS_BASE_URL}{HDFS_USER}/ingestion"
+HDFS_INGESTION_PATH = f"/user/{HDFS_USER}/ingestion"
 
 CURATED_TRANSACTION_PATH = f"{HDFS_BASE_URL}{HDFS_USER}/curated/transactions"
 CURATED_INVALID_PATH = f"{HDFS_BASE_URL}{HDFS_USER}/curated/invalid_transactions"

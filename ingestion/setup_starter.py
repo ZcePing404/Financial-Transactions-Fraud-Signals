@@ -28,4 +28,4 @@ class SetupStarter:
         print("JSON files successfully created in ingestion/dataset.")
 
         print(f"Finished.")
-        self.dataset_loader.save_to_hdfs(HDFS_INGESTION_PATH)
+        self.dataset_loader.save_to_hdfs(DATASET_PATH)
