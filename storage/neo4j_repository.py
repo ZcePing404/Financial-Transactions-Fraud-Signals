@@ -55,3 +55,17 @@ class Neo4jRepository:
             .start()
             
         return query
+
+    def run_query(self, query, parameters=None):
+        if parameters is None:
+            parameters = {}
+            
+        try:
+            with self._driver.session(database=NEO4J_DATABASE) as session:
+                result = session.run(query, parameters)
+                
+
+                return [record.data() for record in result]
+                
+        except Exception as e:
+            return []
