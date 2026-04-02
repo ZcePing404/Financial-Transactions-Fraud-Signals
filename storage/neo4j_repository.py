@@ -62,8 +62,7 @@ class Neo4jRepository:
             
         try:
             with self._driver.session(database=NEO4J_DATABASE) as session:
-                result = session.run(query, parameters)
-                
+                result = session.run(query, parameters)   
 
                 return [record.data() for record in result]
                 

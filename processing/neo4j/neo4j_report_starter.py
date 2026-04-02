@@ -1,4 +1,5 @@
 import os
+import pandas as pd
 from storage.neo4j_repository import Neo4jRepository
 
 class Neo4jReportStarter:
@@ -7,6 +8,22 @@ class Neo4jReportStarter:
 
     def clear_screen(self):
         os.system('cls' if os.name == 'nt' else 'clear')
+
+    def print_table(self, results):
+        if not results:
+            return False
+        
+        rows_data = [dict(row) for row in results]
+        df = pd.DataFrame(rows_data)
+        
+        for col in df.columns:
+            if df[col].apply(lambda x: hasattr(x, 'year') and hasattr(x, 'hour')).any():
+                df[col] = df[col].apply(lambda x: f"{x.year}-{x.month:02d}-{x.day:02d} {x.hour:02d}:{x.minute:02d}:{x.second:02d}")
+            elif df[col].dtype == float:
+                df[col] = df[col].round(2)
+        
+        print(df.to_string(index=False))
+        return True
 
     def display_menu_loop(self):
         while True:
@@ -44,14 +61,9 @@ class Neo4jReportStarter:
         ORDER BY t.timestamp DESC
         LIMIT 10
         """
-
         results = self.repo.run_query(query)
-
-        if not results:
-            print("No fraud data found.")
-        else:
-            for row in results:
-                print(row)
+        if not self.print_table(results):
+            print("No transaction data found.")
         input("\nPress Enter to continue...")
 
     def show_transaction_relationship_report(self):
@@ -68,15 +80,9 @@ class Neo4jReportStarter:
                co.country_code AS Country
         LIMIT 10
         """
-
         results = self.repo.run_query(query)
-        
-        if not results:
+        if not self.print_table(results):
             print("No transaction data found.")
-        else:
-            for row in results:
-                print(row)
-
         input("\nPress Enter to continue...")
 
     def show_high_risk_merchants_report(self):
@@ -93,11 +99,7 @@ class Neo4jReportStarter:
         LIMIT 10
         """
         results = self.repo.run_query(query)
-
-        if not results:
-            print("No high-risk merchants found.")
-        else:
-            for row in results:
-                print(row)
+        if not self.print_table(results):
+            print("No transaction data found.")
         input("\nPress Enter to continue...")
         
