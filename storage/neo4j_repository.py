@@ -1,31 +1,9 @@
 from neo4j import GraphDatabase
 
-UPSERT_TRANSACTION_CYPHER = """
-MERGE (c:Customer  {customer_id:   event.customer_id})
-MERGE (cd:Card     {card_number:   event.card_number})
-MERGE (m:Merchant  {merchant_name: event.merchant})
-MERGE (co:Country  {country_code:  event.country})
-MERGE (t:Transaction {transaction_id: event.transaction_id})
-ON CREATE SET
-    t.amount             = event.amount,
-    t.amount_usd         = event.amount_usd,
-    t.currency           = event.currency,
-    t.timestamp          = event.timestamp,
-    t.is_fraud           = event.is_fraud,
-    t.high_risk_merchant = event.high_risk_merchant,
-    t.ingested_at        = datetime()
-MERGE (c)-[:OWNS]->(cd)
-MERGE (cd)-[:MADE]->(t)
-MERGE (t)-[:AT]->(m)
-MERGE (t)-[:IN]->(co)
-MERGE (m)-[:LOCATED_IN]->(co)
-WITH t, c, event
-WHERE event.is_fraud = true
-MERGE (c)-[:FLAGGED_FOR_FRAUD]->(t)
-"""
+from utils.config.neo4j_config import *
 
 class Neo4jRepository:
-    def __init__(self, uri: str, username: str, password: str):
+    def __init__(self, uri=NEO4J_URI, username=NEO4J_USER, password=NEO4J_PASSWORD):
         self.uri = uri
         self.username = username
         self.password = password
@@ -43,14 +21,8 @@ class Neo4jRepository:
             self._driver.close()
 
     def create_constraints(self):
-        constraints = [
-            "CREATE CONSTRAINT IF NOT EXISTS FOR (t:Transaction)  REQUIRE t.transaction_id IS UNIQUE",
-            "CREATE CONSTRAINT IF NOT EXISTS FOR (c:Customer)     REQUIRE c.customer_id    IS UNIQUE",
-            "CREATE CONSTRAINT IF NOT EXISTS FOR (cd:Card)        REQUIRE cd.card_number   IS UNIQUE",
-            "CREATE CONSTRAINT IF NOT EXISTS FOR (m:Merchant)     REQUIRE m.merchant_name  IS UNIQUE",
-            "CREATE CONSTRAINT IF NOT EXISTS FOR (co:Country)     REQUIRE co.country_code  IS UNIQUE",
-        ]
-        with self._driver.session(database="84d82a39") as session:
+        constraints = CONSTRAINTS
+        with self._driver.session(database=NEO4J_DATABASE) as session:
             for cypher in constraints:
                 session.run(cypher)
 
@@ -77,7 +49,22 @@ class Neo4jRepository:
             .option("authentication.basic.password", self.password) \
             .option("query", UPSERT_TRANSACTION_CYPHER) \
             .option("checkpointLocation", checkpoint_path) \
+            .option("batch.size", "500") \
+            .option("transaction.retries", "10") \
             .outputMode("append") \
             .start()
             
         return query
+
+    def run_query(self, query, parameters=None):
+        if parameters is None:
+            parameters = {}
+            
+        try:
+            with self._driver.session(database=NEO4J_DATABASE) as session:
+                result = session.run(query, parameters)   
+
+                return [record.data() for record in result]
+                
+        except Exception as e:
+            return []

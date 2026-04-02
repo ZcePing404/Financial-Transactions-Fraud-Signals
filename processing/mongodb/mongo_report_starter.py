@@ -16,8 +16,6 @@ class MongoReportStarter:
             print("="*45)
             print("1. Country Spending Report")
             print("2. Category Risk Report")
-            print("3. Top Merchants Transactions")
-            print("4. Top frauds in Country")
             print("5. Return to Main System (Exit)")
             print("-"*45)
             
@@ -26,11 +24,11 @@ class MongoReportStarter:
             if choice == '1':
                 self.show_country_spending_report()
             elif choice == '2':
-                self.show_category_risk_report()
-            elif choice == '3' :
-                self.show_merchant_volume_report()
-            elif choice == '4' :
-                self.show_fraud_by_country_report()
+                self.show_vip_customer_report()
+            # elif choice == '3' :
+            #     self.show_merchant_volume_report()
+            # elif choice == '4' :
+            #     self.show_fraud_by_country_report()
             elif choice == '5':
                 print("Exiting reporting module...")
                 break
@@ -38,15 +36,28 @@ class MongoReportStarter:
                 input("Invalid choice. Press Enter to try again...")
 
     def show_country_spending_report(self):
-        self.clear_screen()
-        print("\nFetching Country Spending Report...")
-        data = self.repo.get_country_spending_report() 
-        
-        print(f"\n{'COUNTRY':<15} | {'TOTAL SPENT (USD)':<18} | {'AVG TX'}")
-        print("-" * 50)
-        for item in data:
-            print(f"{str(item.get('_id', 'N/A')):<15} | ${item.get('total_spent', 0):>16.2f} | ${item.get('avg_tx', 0):.2f}")
-        input("\nPress Enter to return to menu...")
+            self.clear_screen()
+            print("--- Country Spending Report Configuration ---")
+            country_filter = input("Enter a country to filter(Or leave Blank for all countries): ")
+            try:
+                min_spend_input = input("Enter minimum total spending threshold (default to 0 ): ")
+                min_spend = float(min_spend_input) if  min_spend_input else 0.0
+            except ValueError:
+                print("Invalid amount entered. Using 0.0 instead.")
+                min_spend = 0.0
+            print("\nFetching Country Spending Report...")
+
+            data = self.repo.get_filtered_country_spending_report(country = country_filter, min_total = min_spend) 
+            if not data:
+                print("\nNo data found matching those criteria")
+            else:
+                print(f"\n{'COUNTRY':<15} | {'TOTAL SPENT (USD)':<18} | {'AVG TX'}")
+                print("-" * 50)
+                for item in data:
+                    country_name = str(item.get('_id', 'N/A'))
+                    total = item.get('total_spent', 0)
+                    avg = item.get('avg_tx', 0)
+            input("\nPress Enter to return to menu...")
 
     def show_category_risk_report(self):
         self.clear_screen()
@@ -60,47 +71,38 @@ class MongoReportStarter:
             print(f"{str(item.get('_id', 'Unknown')):<20} | {item.get('tx_count', 0):<15}")
         input("\nPress Enter to return to menu...")
     
-    def show_merchant_volume_report(self):
-            self.clear_screen()
-            print("="*50)
-            print("   REPORT: TOP MERCHANTS BY TRANSACTION VOLUME   ")
-            print("="*50)
-            
-            data = self.repo.get_merchant_volume_report()
-            
-            if not data:
-                print("\nNo data found. Is the Spark stream running?")
-            else:
-                print(f"\n{'MERCHANT':<20} | {'TX COUNT':<10} | {'TOTAL USD'}")
-                print("-" * 50)
-                for item in data:
-                    merchant = item.get('_id', 'Unknown')
-                    count = item.get('transaction_count', 0)
-                    total = item.get('total_volume', 0.0)
-                    print(f"{str(merchant):<20} | {count:<10} | ${total:,.2f}")
-            
-            input("\nPress Enter to return to menu...")
 
-    def show_fraud_by_country_report(self):
+    def show_vip_customer_report(limit, min_spend):
         self.clear_screen()
-        print("="*50)
-        print("      REPORT: GLOBAL FRAUD DISTRIBUTION      ")
-        print("="*50)
+        print("---VIP Customer Discovery Report---")
+
+        try:
+            limit = int(input("How many top customers do you want to display?:" ) or 10)
+            threshold = float(input("What is the threshold for a qualified VIP?: ")or 0)
+        except:
+            print("Invalid input! Using defaults (10 top customers and $0 minimum as VIP)")
+            limit = 10
+            threshold = 0
         
-        data = self.repo.get_fraud_by_country()
-        
+        print(f"\nChecking data for top {limit} customers....")
+        data = self.repo.get_vip_customer_report(limit_n = limit, min_spend = threshold)
+
         if not data:
-            print("\nNo fraudulent transactions detected yet.")
+            print("No customers found with the selected criteria")
         else:
-            print(f"\n{'COUNTRY':<15} | {'FRAUD CASES':<12} | {'TOTAL LOSS'}")
-            print("-" * 50)
-            for item in data:
-                country = item.get('_id', 'Unknown')
-                count = item.get('fraud_count', 0)
-                loss = item.get('total_fraud_loss', 0.0)
-                print(f"{str(country):<15} | {count:<12} | ${loss:,.2f}")
+            print(f"\n{'RANK':<5} | {'CUSTOMER ID':<15} | {'TOTAL SPENT':<12} | {'TX COUNT':<8} | {'AVG TX'}")
+        print("-" * 65)
         
+        for index, item in enumerate(data, 1):
+            c_id = item.get('_id', 'Unknown')
+            total = item.get('total_spent', 0)
+            count = item.get('transaction_count', 0)
+            avg = item.get('avg_transaction', 0)
+            
+            print(f"{index:<5} | {str(c_id):<15} | ${total:>10.2f} | {count:<8} | ${avg:.2f}")
+
         input("\nPress Enter to return to menu...")
+            
 
     
     
