@@ -4,12 +4,14 @@ import sys
 from ingestion.transaction_producer import TransactionProducer
 from ingestion.transaction_consumer import TransactionConsumer
 from storage.mongodb_repository import MongoDBRepository
+from storage.neo4j_repository import Neo4jRepository
 
 from ingestion.setup_starter import SetupStarter
 from processing.batch.batch_starter import BatchStarter
 from processing.batch.analysis_starter import AnalysisStarter
 from processing.stream.stream_starter import StreamStarter
 from processing.mongodb.mongo_report_starter import MongoReportStarter
+from processing.neo4j.neo4j_report_starter import Neo4jReportStarter
 
 from utils.config.hdfs_config import *
 from utils.config.local_config import *
@@ -51,6 +53,11 @@ def mongodb_report():
     view = MongoReportStarter(repo)
     view.display_menu_loop()
 
+def neo4j_report():
+    repo = Neo4jRepository()
+    view = Neo4jReportStarter(repo)
+    view.display_menu_loop()
+
 def setup():
     SetupStarter().setup()
     BatchStarter().preprocess_historical_data()
@@ -81,5 +88,7 @@ if __name__ == "__main__":
         analysis()
     elif command == "mongodb":
         mongodb_report()
+    elif command == "neo4j":
+        neo4j_report()
     else:
         print(f"Unknown command: {command}")
