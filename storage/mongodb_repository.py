@@ -53,11 +53,11 @@ class MongoDBRepository:
             .start()
         )
         
-    def get_filtered_country_spending_report(self):
+    def get_filtered_country_spending_report(self, country = None, min_total = 0):
         pipeline = []
 
         if country:
-            pipeline.append({"$match" : {country}})
+            pipeline.append({"$match" : {"country" : country}})
         pipeline.append({
             "$group" : {
                 "_id" : "$country",
@@ -87,38 +87,7 @@ class MongoDBRepository:
 
             {"$match" : {"total_spent" : {"$gte" : min_spend}}},
             {"$sort" : {"total_spent" : -1}},
-            {"limit" : limit_n}
+            {"$limit" : limit_n}
         ]
         return list(self.collection.aggregate(pipeline))
-    # def get_category_risk_report(self):
-    #     pipeline = [
-    #         {"$group": {"_id": "$merchant_category", "tx_count": {"$sum": 1}}},
-    #         {"$sort": {"tx_count": -1}}
-    #     ]
-    #     return list(self.collection.aggregate(pipeline))
-
-
-    # def get_merchant_volume_report(self):
-    #     pipeline = [
-    #         {"$group": {
-    #             "_id": "$merchant", 
-    #             "total_volume": {"$sum": "$amount_usd"},
-    #             "transaction_count": {"$sum": 1}
-    #         }},
-    #         {"$sort": {"total_volume": -1}},
-    #         {"$limit": 10}
-    #     ]
-    #     return list(self.collection.aggregate(pipeline))
-
-    # def get_fraud_by_country(self):
-    #     pipeline = [
-    #         {"$match": {"is_fraud": True}},
-    #         {"$group": {
-    #             "_id": "$country", 
-    #             "fraud_count": {"$sum": 1},
-    #             "total_fraud_loss": {"$sum": "$amount_usd"}
-    #         }},
-    #         {"$sort": {"fraud_count": -1}}
-    #     ]
-    #     return list(self.collection.aggregate(pipeline))
 

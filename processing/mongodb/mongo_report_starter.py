@@ -25,10 +25,6 @@ class MongoReportStarter:
                 self.show_country_spending_report()
             elif choice == '2':
                 self.show_vip_customer_report()
-            # elif choice == '3' :
-            #     self.show_merchant_volume_report()
-            # elif choice == '4' :
-            #     self.show_fraud_by_country_report()
             elif choice == '5':
                 print("Exiting reporting module...")
                 break
@@ -57,22 +53,9 @@ class MongoReportStarter:
                     country_name = str(item.get('_id', 'N/A'))
                     total = item.get('total_spent', 0)
                     avg = item.get('avg_tx', 0)
-            input("\nPress Enter to return to menu...")
+            input("\nPress Enter to return to menu...")    
 
-    def show_category_risk_report(self):
-        self.clear_screen()
-        print("\nFetching Category Risk Report...")
-
-        data = self.repo.get_category_risk_report()
-        
-        print(f"\n{'CATEGORY':<20} | {'TRANSACTION COUNT':<15}")
-        print("-" * 40)
-        for item in data:
-            print(f"{str(item.get('_id', 'Unknown')):<20} | {item.get('tx_count', 0):<15}")
-        input("\nPress Enter to return to menu...")
-    
-
-    def show_vip_customer_report(limit, min_spend):
+    def show_vip_customer_report(self):
         self.clear_screen()
         print("---VIP Customer Discovery Report---")
 
