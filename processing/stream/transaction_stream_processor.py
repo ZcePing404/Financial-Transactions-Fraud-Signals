@@ -46,7 +46,9 @@ class TransactionStreamProcessor:
 
         try:
             valid_df, invalid_df = SharedProcessor.check_dataframe_validity(batch_df)
-            valid_df.write \
+            transformed_df = SharedProcessor.transform_dataframe(valid_df, self.exchange_rates)
+            final_df = self.data_enrich(transformed_df)
+            final_df.write \
                 .format("parquet") \
                 .mode("append") \
                 .save(self.curated_path)
@@ -55,9 +57,10 @@ class TransactionStreamProcessor:
                 .format("json") \
                 .mode("append") \
                 .save(self.invalid_path)
-            
+
+            print("Displaying Fraud records")
             print(f"Batch ID: {batch_id}")
-            display_df = self.shrink_df_for_display(valid_df)
+            display_df = self.shrink_df_for_display(final_df)
             display_df.show(n=20, truncate=False)
 
             print(f"Total records in this batch: {batch_df.count()}")
