@@ -34,10 +34,9 @@ class StreamStarter:
             raw_stream = self.processor.read_from_kafka(TOPICS)
             parsed_and_flattened_df = self.processor.parse_and_flatten_stream_dataframe(raw_stream)
     
-            transformed_df = SharedProcessor.transform_dataframe(parsed_and_flattened_df, self.exchange_rate)
-            final_df = self.processor.data_enrich(transformed_df)
+            
                 
-            query = final_df.writeStream \
+            query = parsed_and_flattened_df.writeStream \
                 .foreachBatch(self.processor.process_and_write) \
                 .option("checkpointLocation", CURATED_CHECKPOINT_PATH) \
                 .trigger(processingTime="10 seconds") \
