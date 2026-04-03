@@ -3,8 +3,10 @@ from processing.transaction_schema import TransactionSchema
 from processing.shared_processor import SharedProcessor
 
 class TransactionStreamProcessor:
-    def __init__(self, spark_session, kafka_bootstrap_servers):
+    def __init__(self, spark_session, curated_path, invalid_path, kafka_bootstrap_servers):
         self.spark = spark_session
+        self.curated_path = curated_path
+        self.invalid_path = invalid_path
         self.kafka_servers = kafka_bootstrap_servers
         self.full_schema = TransactionSchema.get_full_schema()
         self.velocity_schema = TransactionSchema.get_vel_schema()
@@ -15,7 +17,8 @@ class TransactionStreamProcessor:
             .format("kafka") \
             .option("kafka.bootstrap.servers", self.kafka_servers) \
             .option("subscribe", topics) \
-            .option("startingOffsets", "latest") \
+            .option("maxOffsetsPerTrigger", 1000) \
+            .option("startingOffsets", "earliest") \
             .load()
 
     def parse_and_flatten_stream_dataframe(self, kafka_df):
@@ -30,25 +33,38 @@ class TransactionStreamProcessor:
             .withColumn("weekend_transaction", when(col("day_of_week").isin(["Saturday", "Sunday"]), True).otherwise(False)) \
             .withColumn("is_night_time", when((col("transaction_hour") >= 0) & (col("transaction_hour") <= 5), True).otherwise(False))
         return enriched_df
-     
+
+
     def shrink_df_for_display(self, transformed_df):
-        columns_to_display = ["transaction_id", "customer_id", "card_number", "merchant", "amount", "currency", "country", "high_risk_merchant", "is_fraud"]
-        return transformed_df.select(*columns_to_display)
+        columns_to_display = ["transaction_id", "customer_id", "card_number", "merchant", "amount", "currency", "country", "high_risk_merchant", "is_fraud", "amount_usd"]
+        fraud_records = transformed_df.filter(transformed_df.is_fraud == True)
+        return fraud_records.select(*columns_to_display)
 
-    def write_to_hadoop(self, save_format, df, output_path, checkpoint_path):
-        return df.writeStream \
-            .format(save_format) \
-            .option("path", output_path) \
-            .option("ignoreNullFields", "false") \
-            .option("checkpointLocation", checkpoint_path) \
-            .outputMode("append") \
-            .start()
+    def process_and_write(self, batch_df, batch_id):
+        
+        batch_df.persist()
 
-    def display_to_screen(self, df, checkpoint_path):
-        return df.writeStream \
-        .format("console") \
-        .outputMode("append") \
-        .option("checkpointLocation", checkpoint_path) \
-        .trigger(processingTime='10 seconds') \
-        .start()
+        try:
+            valid_df, invalid_df = SharedProcessor.check_dataframe_validity(batch_df)
+            valid_df.write \
+                .format("parquet") \
+                .mode("append") \
+                .save(self.curated_path)
 
+            invalid_df.write \
+                .format("json") \
+                .mode("append") \
+                .save(self.invalid_path)
+            
+            print(f"Batch ID: {batch_id}")
+            display_df = self.shrink_df_for_display(valid_df)
+            display_df.show(n=20, truncate=False)
+
+            print(f"Total records in this batch: {batch_df.count()}")
+
+        except Exception as e:
+            print(f"Error processinng batch {batch_id} : {e}")
+            raise e
+                
+        finally:
+            batch_df.unpersist()

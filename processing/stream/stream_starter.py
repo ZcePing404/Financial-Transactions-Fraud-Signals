@@ -19,38 +19,43 @@ class StreamStarter:
         self.neo4j_repo = Neo4jRepository(NEO4J_URI, NEO4J_USER, NEO4J_PASSWORD)
         self.processor = TransactionStreamProcessor(
             spark_session=self.spark_manager.get_session(), 
+            curated_path = CURATED_TRANSACTION_PATH,
+            invalid_path = CURATED_INVALID_PATH,
             kafka_bootstrap_servers=KAFKA_BOOTSTRAP
             )
         self.exchange_rate = SharedProcessor.get_exchange_rate()
         
     
+
     def start_streaming_process(self):
         print("Starting stream processing. Press Ctrl+C to stop.")
 
         try:
             raw_stream = self.processor.read_from_kafka(TOPICS)
             parsed_and_flattened_df = self.processor.parse_and_flatten_stream_dataframe(raw_stream)
-            valid_df, invalid_df = SharedProcessor.check_dataframe_validity(parsed_and_flattened_df)
-
-            save_invalid_df = self.processor.write_to_hadoop(
-                save_format="json", 
-                df=invalid_df, 
-                output_path=CURATED_INVALID_PATH, 
-                checkpoint_path=CURATED_INVALID_CHECKPOINT
-                )
-
-            transformed_df = SharedProcessor.transform_dataframe(valid_df, self.exchange_rate)
-            final_df = SharedProcessor.data_enrich(transformed_df)
+    
+            transformed_df = SharedProcessor.transform_dataframe(parsed_and_flattened_df, self.exchange_rate)
+            final_df = self.processor.data_enrich(transformed_df)
+                
+            query = final_df.writeStream \
+                .foreachBatch(self.processor.process_and_write) \
+                .option("checkpointLocation", CURATED_CHECKPOINT_PATH) \
+                .trigger(processingTime="10 seconds") \
+                .start()
             
-            display_df = self.processor.shrink_df_for_display(final_df)
+    
+            selected_df = final_df.select(
+                "transaction_id",
+                "customer_id",
+                "timestamp",
+                "merchant_category",
+                "amount_usd",
+                "is_fraud",
+                "merchant",
+                "country"     
+            )
 
-            query = self.processor.write_to_hadoop(
-                save_format="parquet", 
-                df=final_df, 
-                output_path=CURATED_TRANSACTION_PATH, 
-                checkpoint_path=CURATED_CHECKPOINT_PATH
-                )
-
+            
             mongo_query = self.mongo_repo.write_stream(
                 df = final_df,
                 checkpoint_path = MONGO_CHECKPOINT
@@ -60,14 +65,11 @@ class StreamStarter:
                 df=final_df,
                 checkpoint_path=NEO4J_CHECKPOINT
             )
+                            
             
-            display = self.processor.display_to_screen(
-                df=display_df, 
-                checkpoint_path=DISPLAY_CHECKPOINT
-                )
-            
-            self.spark_manager.get_session().streams.awaitAnyTermination()
 
+            self.spark_manager.get_session().streams.awaitAnyTermination()
+ 
         except KeyboardInterrupt:
             print("\nStopping all streaming queries...")
             active_spark = self.spark_manager.get_session()
@@ -76,3 +78,8 @@ class StreamStarter:
         
         except Exception as e:
             print(f"[ERROR] An unexpected error occurred: {e}")
+
+        finally:
+            print("Stream process terminated.")
+
+
