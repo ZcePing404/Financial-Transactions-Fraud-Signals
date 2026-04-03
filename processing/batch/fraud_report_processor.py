@@ -1,4 +1,5 @@
 from datetime import datetime, timedelta
+import os
 
 from matplotlib import ticker
 import matplotlib.pyplot as plt
@@ -12,6 +13,15 @@ from utils.config.report_config import *
 class FraudReportProcessor:
     def __init__(self):
         self.spark = SparkManager(job_type="batch").get_session()
+
+        if not os.path.exists(HOUR_TREND_PATH):
+            os.makedirs(HOUR_TREND_PATH, exist_ok=True)
+        if not os.path.exists(WEEK_TREND_PATH):
+            os.makedirs(WEEK_TREND_PATH, exist_ok=True)
+        if not os.path.exists(COUNTRY_PATH):
+            os.makedirs(COUNTRY_PATH, exist_ok=True)
+        if not os.path.exists(MERCHANT_PATH):
+            os.makedirs(MERCHANT_PATH, exist_ok=True)
     
     def _load_file(self, file_path):
         try:
@@ -75,12 +85,12 @@ class FraudReportProcessor:
 
         print(f"\nHourly Fraud Analysis on {date_input}")
 
-        final_stats.withColumn("Avg Legit", format_string("$%,.2f", col("avg_amount_legit"))) \
-                    .withColumn("Avg Fraud", format_string("$%,.2f", col("avg_amount_fraud"))) \
+        final_stats.withColumn("Avg Legit Price (USD)", format_string("$%,.2f", col("avg_amount_legit"))) \
+                    .withColumn("Avg Fraud Price (USD)", format_string("$%,.2f", col("avg_amount_fraud"))) \
                     .withColumnRenamed("transaction_hour", "Hour") \
                     .withColumnRenamed("legit_transactions", "Legit Transactions") \
                     .withColumnRenamed("fraud_transactions", "Fraud Transactions") \
-                    .select("Hour", "Legit Transactions", "Avg Legit", "Fraud Transactions", "Avg Fraud") \
+                    .select("Hour", "Legit Transactions", "Avg Legit Price (USD)", "Fraud Transactions", "Avg Fraud Price (USD)") \
                     .show(25, truncate=False)
         
         print(f"\nchart generating...")
@@ -176,13 +186,13 @@ class FraudReportProcessor:
         final_stats = daily_stats.select("transaction_date", "day_of_week", "legit_transactions", "fraud_transactions","avg_amount_legit","avg_amount_fraud") \
                                   .union(total_row)
 
-        final_stats.withColumn("Avg Legit", format_string("$%,.2f", col("avg_amount_legit"))) \
-                    .withColumn("Avg Fraud", format_string("$%,.2f", col("avg_amount_fraud"))) \
+        final_stats.withColumn("Avg Legit Price (USD)", format_string("$%,.2f", col("avg_amount_legit"))) \
+                    .withColumn("Avg Fraud Price (USD)", format_string("$%,.2f", col("avg_amount_fraud"))) \
                     .withColumnRenamed("day_of_week", "Day") \
                     .withColumnRenamed("transaction_date", "Date") \
                     .withColumnRenamed("legit_transactions", "Legit Transactions") \
                     .withColumnRenamed("fraud_transactions", "Fraud Transactions") \
-                    .select("Date", "Day", "Legit Transactions", "Avg Legit", "Fraud Transactions", "Avg Fraud") \
+                    .select("Date", "Day", "Legit Transactions", "Avg Legit Price (USD)", "Fraud Transactions", "Avg Fraud Price (USD)") \
                     .show(truncate=False)
                 
         print(f"\nchart generating...")
@@ -368,11 +378,11 @@ class FraudReportProcessor:
 
         print(f"\nTop High-Risk Countries from {start_input} to {end_input}")
         
-        display_stats = country_stats.withColumn("Total Fraud Amount", format_string("$%,.2f", col("total_fraud_amount"))) \
+        display_stats = country_stats.withColumn("Total Fraud Price (USD)", format_string("$%,.2f", col("total_fraud_amount"))) \
                     .withColumnRenamed("country", "Country") \
                     .withColumnRenamed("legit_transactions", "Legit Transactions") \
                     .withColumnRenamed("fraud_transactions", "Fraud Transactions") \
-                    .select("Country", "Legit Transactions", "Fraud Transactions", "Total Fraud Amount")
+                    .select("Country", "Legit Transactions", "Fraud Transactions", "Total Fraud Price (USD)")
                     
         display_stats.show(20, truncate=False)
         
