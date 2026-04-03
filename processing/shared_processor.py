@@ -19,23 +19,30 @@ class SharedProcessor:
 
         is_valid_rule = (
             col("transaction_id").isNotNull() &
+            (col("transaction_id") != "") &
             col("customer_id").isNotNull() &
+            (col("customer_id") != "") &
             col("timestamp").isNotNull() &
             col("amount").isNotNull() &
             (col("amount") > 0) &
-            (col("currency").isNotNull()) &
+            col("currency").isNotNull() &
+            (col("currency") != "") &
             col("high_risk_merchant").isNotNull() &
             col("device_fingerprint").isNotNull() &
+            (col("device_fingerprint") != "") &
             col("ip_address").isNotNull() &
+            (col("ip_address") != "") &
             col("transaction_hour").isNotNull() &
             (col("is_fraud").isNotNull())
         )
+        
 
         valid_df = flattened_df.filter(is_valid_rule)
         invalid_df = flattened_df.filter(~is_valid_rule)
 
         invalid_with_reason = invalid_df.withColumn("failure_reason", \
                              when(col("transaction_id").isNull(),"Missing Transaction ID") \
+                            .when(col("transaction_id") == "", "Missing Transaction ID") \
                             .when(col("customer_id").isNull(), "Missing Customer ID") \
                             .when(col("timestamp").isNull(), "Missing timestamp") \
                             .when(col("amount").isNull() | (col("amount") <= 0), "Invalid Amount") \
@@ -54,7 +61,7 @@ class SharedProcessor:
     @staticmethod
     def transform_dataframe(valid_df, exchange_rate):
         removed_duplicates_df = valid_df \
-                                .withWatermark("timestamp", "30 seconds") \
+                                .withWatermark("timestamp", "1 minute") \
                                 .dropDuplicates(["transaction_id"])
 
         filled_missing_values_df = removed_duplicates_df.fillna({
