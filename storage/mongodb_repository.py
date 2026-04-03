@@ -57,7 +57,7 @@ class MongoDBRepository:
         pipeline = []
 
         if country:
-            pipeline.append({"$match" : {"country" : country}})
+            pipeline.append({"$match" : {"country": country}})
         pipeline.append({
             "$group" : {
                 "_id" : "$country",
@@ -72,22 +72,37 @@ class MongoDBRepository:
         pipeline.append({"$sort": {"total_spent": -1}})
         return list(self.collection.aggregate(pipeline))
 
-
-    def get_vip_customer_report(self, limit_n = 10 , min_spend = 0):
+    def get_high_risk_customer_report(self, limit_n=10):
         pipeline = [
             {
-                "$group" : {
-                    "_id" : "$customer_id",
-                    "total_spent" : {"$sum" : "$amount_usd"},
-                    "transaction_count" :   {"$sum" : 1},
-                    "avg_transaction" : {"$avg" : "$amount_usd"},
-                    "last_transaction" : {"$max" : "$timestamp"}
+                "$group": {
+                    "_id": "$customer_id",
+                    "total_volume": {"$sum": "$amount_usd"},
+                    "fraud_loss": {
+                        "$sum": {"$cond": [{"$eq": ["$is_fraud", True]}, "$amount_usd", 0]}
+                    },
+                    "fraud_events": {
+                        "$sum": {"$cond": [{"$eq": ["$is_fraud", True]}, 1, 0]}
+                    }
                 }
             },
-
-            {"$match" : {"total_spent" : {"$gte" : min_spend}}},
-            {"$sort" : {"total_spent" : -1}},
-            {"$limit" : limit_n}
+            {
+                "$project": {
+                    "total_volume": 1,
+                    "fraud_loss": 1,
+                    "fraud_events": 1,
+                    "risk_score": {
+                        "$cond": [
+                            {"$gt": ["$total_volume", 0]},
+                            {"$multiply": [{"$divide": ["$fraud_loss", "$total_volume"]}, 100]},
+                            0
+                        ]
+                    }
+                }
+            },
+            {"$sort": {"risk_score": -1, "fraud_loss": -1}},
+            {"$limit": limit_n}
         ]
         return list(self.collection.aggregate(pipeline))
+
 
