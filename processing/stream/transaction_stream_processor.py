@@ -1,4 +1,6 @@
-from pyspark.sql.functions import col, expr, when, to_date, hour, date_format
+# Author: Isaac Kuan
+
+from pyspark.sql.functions import col, expr, when, to_date, hour, date_format, lit
 from processing.transaction_schema import TransactionSchema
 from processing.shared_processor import SharedProcessor
 
@@ -17,7 +19,7 @@ class TransactionStreamProcessor:
             .format("kafka") \
             .option("kafka.bootstrap.servers", self.kafka_servers) \
             .option("subscribe", topics) \
-            .option("maxOffsetsPerTrigger", 1000) \
+            .option("maxOffsetsPerTrigger", 10000) \
             .option("startingOffsets", "earliest") \
             .load()
 
@@ -48,6 +50,8 @@ class TransactionStreamProcessor:
             valid_df, invalid_df = SharedProcessor.check_dataframe_validity(batch_df)
             transformed_df = SharedProcessor.transform_dataframe(valid_df, self.exchange_rates)
             final_df = self.data_enrich(transformed_df)
+            final_df = final_df.withColumn("is_historical", lit(False))
+            
             final_df.write \
                 .format("parquet") \
                 .mode("append") \

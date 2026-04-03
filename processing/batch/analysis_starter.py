@@ -1,3 +1,5 @@
+# Author: Lim Wei He
+
 import os
 
 from processing.batch.fraud_report_processor import FraudReportProcessor

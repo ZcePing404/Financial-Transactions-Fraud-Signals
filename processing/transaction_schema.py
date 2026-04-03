@@ -1,3 +1,5 @@
+# Author: Isaac Kuan
+
 from pyspark.sql.types import StructType, StructField, StringType, DoubleType, TimestampType, IntegerType, BooleanType
 
 class TransactionSchema:

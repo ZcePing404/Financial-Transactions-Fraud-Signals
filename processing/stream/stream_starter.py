@@ -1,4 +1,4 @@
-from tqdm import tqdm
+# Author: Isaac Kuan
 
 from utils.spark_utils import SparkManager
 from processing.stream.transaction_stream_processor import TransactionStreamProcessor
@@ -33,39 +33,12 @@ class StreamStarter:
         try:
             raw_stream = self.processor.read_from_kafka(TOPICS)
             parsed_and_flattened_df = self.processor.parse_and_flatten_stream_dataframe(raw_stream)
-    
-            
-                
+
             query = parsed_and_flattened_df.writeStream \
                 .foreachBatch(self.processor.process_and_write) \
                 .option("checkpointLocation", CURATED_CHECKPOINT_PATH) \
                 .trigger(processingTime="10 seconds") \
                 .start()
-            
-    
-            selected_df = final_df.select(
-                "transaction_id",
-                "customer_id",
-                "timestamp",
-                "merchant_category",
-                "amount_usd",
-                "is_fraud",
-                "merchant",
-                "country"     
-            )
-
-            
-            mongo_query = self.mongo_repo.write_stream(
-                df = final_df,
-                checkpoint_path = MONGO_CHECKPOINT
-            )
-
-            neo4j_query = self.neo4j_repo.write_stream(
-                df=final_df,
-                checkpoint_path=NEO4J_CHECKPOINT
-            )
-                            
-            
 
             self.spark_manager.get_session().streams.awaitAnyTermination()
  

@@ -1,3 +1,5 @@
+# Author: Chai Jing Yi
+
 import os
 import pandas as pd
 from storage.neo4j_repository import Neo4jRepository

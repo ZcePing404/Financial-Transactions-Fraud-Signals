@@ -1,3 +1,5 @@
+# Author: Lo Zhen Hao
+
 import os
 from storage.mongodb_repository import MongoDBRepository
 
@@ -14,18 +16,18 @@ class MongoReportStarter:
             print("="*45)
             print("      TRANSACTION ANALYTICS DASHBOARD      ")
             print("="*45)
-            print("1. Global Spending Report")
-            print("2. High Risk customer report")
-            print("3. Return to Main System (Exit)")
+            print("[1] Global Spending Report")
+            print("[2] High Risk Customer Report")
+            print("[0] Exit")
             print("-"*45)
             
-            choice = input("\nSelect an option (1-3): ")
+            choice = input("\nSelect an option : ")
 
             if choice == '1':
                 self.show_country_spending_report()
             elif choice == '2':
                 self.show_high_risk_customer_report()
-            elif choice == '3':
+            elif choice == '0':
                 print("Exiting reporting module...")
                 break
             else:

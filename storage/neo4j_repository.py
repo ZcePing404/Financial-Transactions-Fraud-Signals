@@ -1,9 +1,13 @@
-from neo4j import GraphDatabase
+# Author: Chai Jing Yi
 
+from neo4j import GraphDatabase
+from pyspark.sql.functions import col
 from utils.config.neo4j_config import *
+from utils.spark_utils import SparkManager
 
 class Neo4jRepository:
     def __init__(self, uri=NEO4J_URI, username=NEO4J_USER, password=NEO4J_PASSWORD):
+        self.spark = SparkManager(job_type="stream").get_session()
         self.uri = uri
         self.username = username
         self.password = password
@@ -26,8 +30,10 @@ class Neo4jRepository:
             for cypher in constraints:
                 session.run(cypher)
 
-    def write_stream(self, df, checkpoint_path: str):
-        selected_df = df.select(
+    def data_filter(self, df):
+        filtered_df = df.filter(col("is_historical") == False)
+
+        return filtered_df.select(
             "transaction_id",
             "customer_id",
             "card_number",
@@ -41,6 +47,15 @@ class Neo4jRepository:
             "high_risk_merchant",
         )
 
+
+    def write_to_database(self, spark, hdfs_curated_path, checkpoint_path):
+        hdfs_stream_df = spark.readStream \
+            .format("parquet") \
+            .load(hdfs_curated_path)
+
+        selected_df = self.data_filter(hdfs_stream_df)
+        print(f"Initializing Neo4j write stream...")
+
         query = selected_df.writeStream \
             .format("org.neo4j.spark.DataSource") \
             .option("url", self.uri) \
@@ -49,7 +64,7 @@ class Neo4jRepository:
             .option("authentication.basic.password", self.password) \
             .option("query", UPSERT_TRANSACTION_CYPHER) \
             .option("checkpointLocation", checkpoint_path) \
-            .option("batch.size", "500") \
+            .option("batch.size", "1000") \
             .option("transaction.retries", "10") \
             .outputMode("append") \
             .start()

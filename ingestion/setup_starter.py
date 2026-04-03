@@ -1,9 +1,9 @@
+# Author: Tee Zce Ping
+
 from ingestion.transaction_dataset_loader import TransactionDatasetLoader
 import os
 from utils.config.hdfs_config import *
 from utils.config.local_config import *
-
-chunk_size = 100000
 
 class SetupStarter:
     def __init__(self):
@@ -14,12 +14,12 @@ class SetupStarter:
             dataset_handle=KAGGLE_PATH, 
             input_filename=KAGGLE_DATASET_FILE, 
             hdfs_directory=HDFS_INGESTION_PATH,
-            chunk_size=chunk_size
+            chunk_size=250000
         )
     
     def setup(self):
         print("Downloading dataset...")
-        csv_path = self.dataset_loader.load_dataset()
+        csv_path = self.dataset_loader.get_dataset_path()
         print(f"File found at: {csv_path}")
         
         print("Converting CSV to JSON and splitting demo data...")

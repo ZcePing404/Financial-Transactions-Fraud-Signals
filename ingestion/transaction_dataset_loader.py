@@ -1,6 +1,7 @@
+# Author: Tee Zce Ping
+
 import math
 import os
-import json
 import kagglehub
 import pandas as pd
 from tqdm import tqdm
@@ -14,7 +15,7 @@ class TransactionDatasetLoader:
         self.hdfs_directory = hdfs_directory
         self.chunk_size = chunk_size
 
-    def load_dataset(self):
+    def get_dataset_path(self):
         download_path = kagglehub.dataset_download(self.dataset_handle)
         csv_path = os.path.join(download_path, self.input_filename)
         

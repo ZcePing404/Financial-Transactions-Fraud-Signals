@@ -1,3 +1,5 @@
+# Author: Isaac Kuan
+
 from utils.spark_utils import SparkManager
 from pyspark.sql.functions import from_json, date_format, to_date, hour, col, expr, when, broadcast, coalesce, lit
 

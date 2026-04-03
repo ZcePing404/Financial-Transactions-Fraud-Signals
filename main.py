@@ -1,8 +1,11 @@
+# Author: Lim Wei He, Lo Zhen Hao, Chai Jing Yi, Isaac Kuan, Tee Zce Ping
+
 import os
 import sys
 
 from ingestion.transaction_producer import TransactionProducer
 from ingestion.transaction_consumer import TransactionConsumer
+from storage.database_starter import DatabaseStarter
 from storage.mongodb_repository import MongoDBRepository
 from storage.neo4j_repository import Neo4jRepository
 
@@ -16,6 +19,8 @@ from processing.neo4j.neo4j_report_starter import Neo4jReportStarter
 from utils.config.hdfs_config import *
 from utils.config.local_config import *
 from utils.config.kafka_config import *
+from utils.config.mongdb_config import *
+from utils.config.neo4j_config import *
 
 def producer():
     TransactionProducer(
@@ -45,6 +50,9 @@ def stream():
 def batch():
     BatchStarter().start_batch_processing(day=1)
 
+def write_to_database():
+    DatabaseStarter().start_database_writing()
+
 def analysis():
     AnalysisStarter().menu()
 
@@ -66,7 +74,7 @@ def setup():
 
 if __name__ == "__main__":
     if len(sys.argv) < 2:
-        print("Please provide a command: setup, producer, consumer, stream, or batch")
+        print("Missing command: [setup, producer, consumer, stream, batch, database, analysis, mongodb, neo4j]")
         sys.exit(1)
 
     command = sys.argv[1]
@@ -90,5 +98,7 @@ if __name__ == "__main__":
         mongodb_report()
     elif command == "neo4j":
         neo4j_report()
+    elif command == "database":
+        write_to_database()
     else:
         print(f"Unknown command: {command}")

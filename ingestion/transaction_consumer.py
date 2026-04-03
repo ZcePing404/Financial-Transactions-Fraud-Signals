@@ -1,4 +1,4 @@
-# Author: [Insert Your Name Here]
+# Author: Tee Zce Ping
 import json
 from kafka import KafkaConsumer
 from utils.hdfs_utils import hdfs_manager

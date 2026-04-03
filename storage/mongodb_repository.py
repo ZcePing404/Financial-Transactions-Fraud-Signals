@@ -1,5 +1,9 @@
+# Author: Lo Zhen Hao
+
 from pymongo import MongoClient
+from pyspark.sql.functions import col
 from utils.config.mongdb_config import *
+from utils.spark_utils import SparkManager
 
 class MongoDBRepository:
     def __init__(self, mongo_uri=MONGODB_URI, db_name=MONGODB_DATABASE, collection_name=MONGODB_COLLECTION):
@@ -30,9 +34,11 @@ class MongoDBRepository:
                 self.client.admin.command('ping') 
             except Exception as e:
                 print(f"DATABASE CONNECTION ERROR: {e}")
-        
-    def write_stream(self, df, checkpoint_path):
-        selected_df = df.select(
+    
+    def data_filter(self, df):
+        filtered_df = df.filter((col("is_fraud") == True) & (col("is_historical") == False))
+
+        return filtered_df.select(
             "transaction_id",
             "customer_id",
             "timestamp",
@@ -43,6 +49,14 @@ class MongoDBRepository:
             "country"
         )
 
+    def write_to_database(self, spark, hdfs_curated_path, checkpoint_path):    
+        hdfs_stream_df = spark.readStream \
+            .format("parquet") \
+            .load(hdfs_curated_path)
+        
+        selected_df = self.data_filter(hdfs_stream_df)
+        print(f"Initializing MongoDB write stream...")
+        
         return (
             selected_df.writeStream
             .format("mongodb")

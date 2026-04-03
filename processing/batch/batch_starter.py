@@ -1,9 +1,11 @@
+# Author: Lim Wei He
+
 import os
 import time
 from tqdm import tqdm
 from datetime import timedelta
 
-from pyspark.sql.functions import col, max, min
+from pyspark.sql.functions import col, max, min, lit
 
 from utils.spark_utils import SparkManager
 from processing.batch.transaction_batch_processor import TransactionBatchProcessor
@@ -94,6 +96,7 @@ class BatchStarter:
 
                 transformed_df = SharedProcessor.transform_dataframe(parsed_and_flattened_df, self.exchange_rate)
                 final_df = SharedProcessor.data_enrich(transformed_df)
+                final_df = final_df.withColumn("is_historical", lit(True))
                 valid_df, invalid_df = SharedProcessor.check_dataframe_validity(final_df)
 
                 write_mode = "overwrite" if index == 0 else "append"
