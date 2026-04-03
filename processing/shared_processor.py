@@ -42,6 +42,7 @@ class SharedProcessor:
 
         invalid_with_reason = invalid_df.withColumn("failure_reason", \
                              when(col("transaction_id").isNull(),"Missing Transaction ID") \
+                            .when(col("transaction_id") == "", "Missing Transaction ID") \
                             .when(col("customer_id").isNull(), "Missing Customer ID") \
                             .when(col("timestamp").isNull(), "Missing timestamp") \
                             .when(col("amount").isNull() | (col("amount") <= 0), "Invalid Amount") \
